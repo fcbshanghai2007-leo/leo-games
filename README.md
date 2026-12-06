@@ -8,3 +8,7 @@
 1. 新建一个文件夹，例如 `my-new-game/`，里面放 `index.html`。
 2. 在根目录 `index.html` 的 `GAMES` 列表最前面加一条。
 3. 提交并推送，GitHub Pages 会自动更新。
+
+## 网址 / Sites
+- GitHub Pages: https://fcbshanghai2007-leo.github.io/leo-games/ （推送后自动更新 / updates on push）
+- Cloudflare Workers: https://leo-games.wuleo2025.workers.dev （运行 / run `./deploy-cloudflare.sh`）
