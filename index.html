@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>吴逸杉 小Leo 的游戏乐园 · Leo's Game Park</title>
+<style>
+  :root{--ink:#1d2a44;--red:#d92b3a;--yellow:#ffc93c;--blue:#2c4bd1;--sky:#bfe6f2}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
+    background:radial-gradient(circle at 20% 10%,#fff6 0 8%,transparent 9%),radial-gradient(circle at 85% 30%,#fff5 0 5%,transparent 6%),linear-gradient(#8fd3f4,#c9f0ff 55%,#fff3c4)}
+  .wrap{max-width:900px;margin:0 auto;padding:22px 16px 40px}
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .avatar{width:96px;height:96px;border-radius:50%;border:5px solid var(--ink);box-shadow:0 5px 0 var(--ink);
+    background:#f3d2b3 url(toilet-game/leo.webp) no-repeat;background-size:118px 131px;background-position:-12px -18px;flex:none;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
+  h1{margin:0;font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.1;text-shadow:0 3px 0 #fff}
+  h1 small{display:block;font-size:.45em;font-weight:800;opacity:.7;margin-top:4px}
+  .lang{margin-left:auto;border:3px solid var(--ink);background:#fff;border-radius:99px;padding:6px 14px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 var(--ink);font-family:inherit}
+  .intro{margin:18px 0 22px;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px 16px;font-weight:700;line-height:1.6;box-shadow:0 4px 0 var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+  .card{display:block;text-decoration:none;color:inherit;background:#fff;border:4px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 6px 0 var(--ink);transition:transform .15s}
+  .card:hover{transform:translateY(-4px) rotate(-1deg)}
+  .card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+  .thumb{height:150px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative;border-bottom:4px solid var(--ink)}
+  .thumb .face{width:92px;height:92px;border-radius:50%;border:4px solid var(--ink);background:#f3d2b3 url(toilet-game/leo.webp) no-repeat;background-size:113px 125px;background-position:-12px -18px}
+  .thumb .tag{position:absolute;left:10px;top:10px;background:var(--red);color:#fff;font-size:12px;font-weight:900;padding:3px 10px;border-radius:99px;border:2px solid var(--ink)}
+  .info{padding:12px 14px 16px}
+  .info h2{margin:0 0 4px;font-size:20px}
+  .info p{margin:0;font-size:14px;font-weight:600;opacity:.75;line-height:1.5}
+  .soon{opacity:.75;border-style:dashed;pointer-events:none}
+  footer{margin-top:30px;text-align:center;font-size:13px;font-weight:700;opacity:.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="avatar"></div>
+    <h1 id="title"></h1>
+    <button class="lang" id="langBtn"></button>
+  </header>
+  <div class="intro" id="intro"></div>
+  <div class="grid" id="grid"></div>
+  <footer id="foot"></footer>
+</div>
+<script>
+/* Add new games here: newest first */
+const GAMES = [
+  { href:'toilet-game/', icon:'🚽', face:true, isNew:true, bg:'linear-gradient(135deg,#bfe6f2,#ffe27a)',
+    zh:['小Leo马桶大冒险','坐马桶太久会被惩罚！黑眼圈、闪电、炸弹、火箭、黑洞，还有妈妈和爸爸两个大BOSS！'],
+    en:["Leo's Toilet Adventure",'Sit too long and get punished: black eye, lightning, bombs, rockets, a black hole, and two BOSSES: Mom & Dad!'] },
+];
+const T = {
+  zh:{title:'吴逸杉 小Leo 的游戏乐园',sub:"Leo's Game Park",lang:'EN',
+      intro:'👋 欢迎来到小Leo的游戏乐园！这里的每个游戏都是专门为小Leo做的，以后还会不断更新更多好玩的游戏～',
+      soon:['更多游戏','敬请期待……下一个会是什么呢？'],isNew:'NEW',foot:'Made with ❤️ for 小Leo'},
+  en:{title:"Wu Yishan · Leo's Game Park",sub:'吴逸杉 小Leo 的游戏乐园',lang:'中文',
+      intro:"👋 Welcome to Leo's Game Park! Every game here is made just for Leo, and more fun games are on the way~",
+      soon:['More games','Coming soon... what will be next?'],isNew:'NEW',foot:'Made with ❤️ for Leo'}
+};
+let lang = localStorage.getItem('leoLang') || 'zh';
+function render(){
+  const t=T[lang]; document.documentElement.lang=lang;
+  document.getElementById('title').innerHTML=t.title+'<small>'+t.sub+'</small>';
+  document.getElementById('langBtn').textContent=t.lang;
+  document.getElementById('intro').textContent=t.intro;
+  document.getElementById('foot').textContent=t.foot;
+  document.getElementById('grid').innerHTML = GAMES.map(g=>`
+    <a class="card" href="${g.href}">
+      <div class="thumb" style="background:${g.bg}">${g.isNew?`<span class="tag">${t.isNew}</span>`:''}${g.icon}${g.face?'<div class="face"></div>':''}</div>
+      <div class="info"><h2>${g[lang][0]}</h2><p>${g[lang][1]}</p></div>
+    </a>`).join('') + `
+    <div class="card soon"><div class="thumb" style="background:#eef3fa">🎁</div>
+      <div class="info"><h2>${t.soon[0]}</h2><p>${t.soon[1]}</p></div></div>`;
+}
+document.getElementById('langBtn').onclick=()=>{ lang=lang==='zh'?'en':'zh'; localStorage.setItem('leoLang',lang); render(); };
+render();
+</script>
+</body>
+</html>

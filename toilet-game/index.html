@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>小Leo马桶大冒险 · Leo's Toilet Timer</title>
+<style>
+  :root{
+    --tile:#bfe6f2; --tile2:#a9dbeb; --ink:#1d2a44; --red:#d92b3a; --navy:#1f3070;
+    --yellow:#ffc93c; --green:#3cc47c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);overflow:hidden;user-select:none}
+  body{
+    background:
+      linear-gradient(90deg,rgba(255,255,255,.55) 2px,transparent 2px) 0 0/48px 48px,
+      linear-gradient(rgba(255,255,255,.55) 2px,transparent 2px) 0 0/48px 48px,
+      linear-gradient(var(--tile),var(--tile2));
+  }
+  #app{position:relative;max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column}
+
+  /* top bar */
+  header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 0}
+  h1{font-size:20px;margin:0;line-height:1.15;font-weight:900;letter-spacing:.5px}
+  h1 small{display:block;font-size:11px;font-weight:600;opacity:.6;letter-spacing:0}
+  .pill{border:3px solid var(--ink);background:#fff;border-radius:99px;padding:5px 12px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  .pill:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+
+  /* timer */
+  #timerBox{margin:8px 14px 0;background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:8px 12px;display:flex;align-items:center;gap:10px}
+  #clock{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;min-width:120px}
+  #stageName{flex:1;font-weight:800;font-size:15px;line-height:1.25}
+  #stageName .sub{display:block;font-size:12px;font-weight:600;opacity:.6}
+  #ladder{display:flex;gap:2px;margin:8px 10px 0}
+  #ladder div{flex:1;min-width:0;text-align:center;font-size:14px;background:#fff8;border:2px solid #1d2a4433;border-radius:10px;padding:3px 0 1px;position:relative;cursor:pointer;transition:.2s}
+  #ladder div b{display:block;font-size:8px;white-space:nowrap;opacity:.7}
+  #ladder div.on{background:var(--yellow);border-color:var(--ink);transform:translateY(-3px)}
+  #ladder div.next{animation:blink 1s infinite}
+  @keyframes blink{50%{background:#fff}}
+
+  /* scene */
+  #scene{position:relative;flex:1;min-height:0;overflow:hidden}
+  #floor{position:absolute;left:0;right:0;bottom:0;height:22%;background:repeating-linear-gradient(45deg,#e9eef5 0 22px,#d8e0ea 22px 44px);border-top:4px solid #9fb0c4}
+  #space{position:absolute;inset:0;z-index:1;background:radial-gradient(circle at 70% 30%,#3b2a7a,#0b0b25 70%);opacity:0;transition:opacity 1s;pointer-events:none}
+  #space i{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%}
+  #rig{z-index:2;position:absolute;left:50%;bottom:8%;width:300px;height:390px;margin-left:-150px;transform-origin:50% 90%}
+  #rig svg.full{position:absolute;left:0;top:0;width:300px;height:390px;overflow:visible}
+  #leo{position:absolute;left:0;top:0;width:300px;height:390px;transform-origin:50% 60%}
+  #head{position:absolute;left:75px;top:6px;width:150px;height:150px;border-radius:50%;border:4px solid var(--ink);
+    background:#f3d2b3 url(leo.webp) no-repeat;background-size:184px 204px;background-position:-19px -30px;z-index:3;transition:filter .6s}
+  #head.sooty{filter:brightness(.55) sepia(.6) contrast(1.2)}
+  #blackeye{position:absolute;left:56px;top:46px;width:76px;height:70px;border-radius:50%;
+    background:radial-gradient(ellipse at center,transparent 38%,#2b1840 44%,#3c1e5c 58%,rgba(90,40,120,.6) 68%,transparent 74%);
+    opacity:0;transform:scale(.3);transition:.5s cubic-bezier(.3,1.8,.5,1)}
+  #blackeye.show{opacity:1;transform:scale(1)}
+  #dizzy{position:absolute;left:0;right:0;top:-18px;height:30px;text-align:center;font-size:20px;opacity:0;transition:.3s}
+  #dizzy.show{opacity:1;animation:spin 1.6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  #halo{position:absolute;left:30px;top:-38px;width:240px;height:240px;border-radius:50%;opacity:0;transition:opacity .6s;z-index:1;
+    background:repeating-conic-gradient(from 0deg,rgba(255,236,120,.95) 0 9deg,transparent 9deg 22deg);
+    -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
+  #halo.show{opacity:1;animation:spin 6s linear infinite}
+  #bulb{position:absolute;left:128px;top:-46px;font-size:40px;opacity:0;transform:translateY(20px) scale(.3);transition:.5s cubic-bezier(.3,1.8,.5,1);z-index:4;filter:drop-shadow(0 0 12px #ffe76b)}
+  #bulb.show{opacity:1;transform:none;animation:glow 0.8s infinite alternate}
+  @keyframes glow{to{filter:drop-shadow(0 0 28px #fff59a)}}
+
+  #frizz{position:absolute;left:72px;top:-22px;width:156px;height:60px;opacity:0;z-index:2}
+  #frizz.show{opacity:1;animation:jitter .12s infinite}
+  @keyframes jitter{50%{transform:translate(1px,-1px)}}
+  #smoke{position:absolute;left:110px;top:-20px;width:80px;height:80px;pointer-events:none;z-index:5}
+  .puff{position:absolute;width:26px;height:26px;border-radius:50%;background:#777a;animation:puff 2s ease-out forwards}
+  @keyframes puff{to{transform:translate(var(--dx),-90px) scale(2.6);opacity:0}}
+
+  .shake{animation:shake .25s 4}
+  @keyframes shake{25%{transform:translateX(-6px) rotate(-2deg)}75%{transform:translateX(6px) rotate(2deg)}}
+  #leo.zap #head{animation:zap .08s 10}
+  @keyframes zap{50%{filter:invert(1) hue-rotate(180deg)}}
+
+  #bolt{position:absolute;left:50%;top:0;width:120px;margin-left:-40px;opacity:0;pointer-events:none;z-index:9}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
+  #flash.go{animation:flash .5s}
+  @keyframes flash{0%,40%{opacity:.95}20%,100%{opacity:0}}
+
+  #bomb{position:absolute;left:50%;top:-80px;font-size:54px;margin-left:-110px;z-index:8;opacity:0}
+  #boom{position:absolute;left:50%;top:40%;width:20px;height:20px;margin:-10px;border-radius:50%;z-index:10;opacity:0;pointer-events:none;
+    background:radial-gradient(circle,#fff 0 15%,#ffe14d 25%,#ff8a1f 45%,#e8361d 65%,transparent 72%)}
+  #boom.go{animation:boom .8s ease-out}
+  @keyframes boom{0%{opacity:1;transform:scale(1)}60%{opacity:1;transform:scale(22)}100%{opacity:0;transform:scale(26)}}
+  .word{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(0);font-size:54px;font-weight:900;color:#fff;
+    -webkit-text-stroke:3px var(--ink);text-shadow:0 5px 0 var(--ink);z-index:12;pointer-events:none;white-space:nowrap;animation:word 1.3s forwards}
+  @keyframes word{20%{transform:translate(-50%,-50%) scale(1.25) rotate(-6deg)}35%{transform:translate(-50%,-50%) scale(1) rotate(-6deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1) rotate(-6deg)}}
+
+  #flames{position:absolute;left:105px;top:372px;width:90px;height:120px;opacity:0;z-index:0;transform-origin:50% 0}
+  #flames.show{opacity:1;animation:flame .08s infinite alternate}
+  @keyframes flame{to{transform:scaleY(1.25) scaleX(.9)}}
+  #fins{opacity:0;transition:.4s}
+  #fins.show{opacity:1}
+
+  /* cosmo guard heroes (original characters) */
+  .hero{position:absolute;width:100px;height:150px;z-index:6;pointer-events:none;opacity:0;filter:drop-shadow(0 6px 0 #1d2a4455)}
+  .hero .visor{animation:visor .6s infinite alternate}
+  @keyframes visor{to{fill:#e9ffff}}
+  .beam{position:absolute;height:26px;z-index:7;border-radius:13px;pointer-events:none;opacity:0;
+    background:linear-gradient(#fff0,#fff 35%,#fff 65%,#fff0),linear-gradient(90deg,#7df9ff,#ffe14d,#ff6bd6);background-blend-mode:screen;
+    box-shadow:0 0 24px 8px #7df9ffaa}
+  .stars-burst{position:absolute;font-size:26px;z-index:8;pointer-events:none}
+
+  /* black hole */
+  #bh{position:absolute;left:50%;top:26%;width:240px;height:240px;margin:-120px;z-index:1;opacity:0;transform:scale(0);transition:transform 1.2s cubic-bezier(.3,1.5,.5,1),opacity .6s;pointer-events:none}
+  #bh.show{opacity:1;transform:scale(1)}
+  #bh .disk{position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,#ff9b2f,#ffe27a,#ff5fa2,#7b4dff,#2fd0ff,#ff9b2f);
+    -webkit-mask:radial-gradient(circle,transparent 30%,#000 34%,#000 52%,transparent 71%);mask:radial-gradient(circle,transparent 30%,#000 34%,#000 52%,transparent 71%);
+    animation:spin 2.4s linear infinite;transform:rotateX(0)}
+  #bh .disk.flat{inset:30% -30%;border-radius:50%;animation:spin 1.6s linear infinite reverse;opacity:.75}
+  #bh .core{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:#000;box-shadow:0 0 0 4px #ffcf6b,0 0 30px 10px #ff8c3a,inset 0 0 20px #000}
+  #bh .eyes{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:14px;letter-spacing:14px;color:#fff;animation:bheyes 3s infinite}
+  @keyframes bheyes{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+  .sucked{position:absolute;font-size:22px;z-index:1;pointer-events:none}
+  #fact{position:absolute;left:12px;right:12px;bottom:10px;z-index:16;background:#14123af0;color:#fff;border:3px solid #7b4dff;border-radius:16px;
+    padding:8px 12px 8px 46px;font-size:13px;font-weight:700;line-height:1.45;opacity:0;transform:translateY(20px);transition:.4s;pointer-events:none}
+  #fact::before{content:'🕳️';position:absolute;left:12px;top:50%;margin-top:-14px;font-size:24px}
+  #fact b{color:#ffe27a;display:block;font-size:12px}
+  #fact.show{opacity:1;transform:none}
+
+  /* final boss: Mom */
+  #mom{position:absolute;right:-6px;bottom:6%;width:190px;height:380px;z-index:4;pointer-events:none;opacity:0;transform-origin:100% 100%}
+  #momHead{position:absolute;left:18px;top:0;width:160px;height:175px;border-radius:48% 48% 46% 46%;border:4px solid var(--ink);z-index:2;
+    background:#f3d2b3 url(mom.webp) no-repeat;background-size:232px 269px;background-position:-38px -52px;box-shadow:0 0 0 6px #ff4fa388}
+  #momLeg{transform-origin:108px 262px;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+  #momLeg.kick{transform:rotate(68deg)}
+  #momBubble{position:absolute;right:150px;top:10px;width:150px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 8px;
+    font-weight:900;font-size:14px;color:#d92b3a;text-align:center;opacity:0;transition:.25s;z-index:3}
+  #momBubble.show{opacity:1}
+  #bossBar{position:absolute;left:10px;right:10px;top:8px;z-index:17;text-align:center;opacity:0;pointer-events:none}
+  #bossBar .t{display:inline-block;background:#d92b3a;color:#fff;font-weight:900;font-size:20px;padding:4px 16px;border:3px solid var(--ink);border-radius:10px;letter-spacing:1px;animation:blink2 .4s infinite}
+  @keyframes blink2{50%{background:#1d2a44}}
+  #bossBar .hp{margin:6px auto 0;height:16px;max-width:260px;border:3px solid var(--ink);border-radius:8px;background:linear-gradient(90deg,#ff4fa3,#ff8a1f);position:relative}
+  #bossBar .hp b{position:absolute;left:6px;top:-2px;font-size:11px;color:#fff}
+  #redAlert{position:absolute;inset:0;z-index:16;pointer-events:none;opacity:0;box-shadow:inset 0 0 80px 30px #ff1f3d}
+  #redAlert.go{animation:alert .5s 4}
+  @keyframes alert{50%{opacity:1}}
+  #tinyStar{position:absolute;left:22%;top:12%;font-size:34px;z-index:5;opacity:0;pointer-events:none}
+
+  /* secret boss: Dad */
+  #rig.noToilet .toiletPart,#rig.noToilet #flames{display:none}
+  #rig.noToilet #leo{transform:translateY(34px)}
+  #dad{position:absolute;left:-6px;bottom:6%;width:190px;height:380px;z-index:4;pointer-events:none;opacity:0;transform-origin:0 100%}
+  #dadHead{position:absolute;left:14px;top:0;width:150px;height:165px;border-radius:46%;border:4px solid var(--ink);z-index:2;
+    background:#f1c9a5;display:flex;align-items:center;justify-content:center;font-size:90px;box-shadow:0 0 0 6px #ffc93c99}
+  #dadHead.photo{background:#f1c9a5 url(dad.webp) no-repeat;background-size:357px 318px;background-position:-61px -16px;font-size:0}
+  #dadLeg{transform-origin:100px 262px;transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
+  #dadLeg.kick{transform:rotate(-75deg)}
+  #dadBubble{position:absolute;left:150px;top:10px;width:150px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 8px;
+    font-weight:900;font-size:14px;color:#1f3070;text-align:center;opacity:0;transition:.25s;z-index:3}
+  #dadBubble.show{opacity:1}
+  #ball{position:absolute;font-size:38px;z-index:9;opacity:0;pointer-events:none}
+  .debris{position:absolute;background:#fff;border:3px solid var(--ink);border-radius:6px;z-index:8;pointer-events:none}
+  #daze{position:absolute;left:50%;top:-34px;margin-left:-20px;font-size:30px;opacity:0;z-index:6}
+  #rig.noToilet #daze{opacity:1;animation:daze 1.8s ease-in-out infinite}
+  @keyframes daze{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+
+  /* speech bubble */
+  #bubble{position:absolute;left:50%;top:6px;transform:translateX(-50%);max-width:90%;background:#fff;border:3px solid var(--ink);border-radius:16px;
+    padding:6px 12px;font-weight:800;font-size:15px;text-align:center;z-index:15;box-shadow:0 3px 0 var(--ink);opacity:0;transition:.3s}
+  #bubble.show{opacity:1}
+
+  /* controls */
+  #controls{display:flex;gap:10px;padding:8px 14px 6px}
+  .btn{flex:1;border:3px solid var(--ink);border-radius:16px;padding:12px 6px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 var(--ink);color:#fff;font-family:inherit}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+  #startBtn{background:var(--red)}
+  #doneBtn{background:var(--green)}
+  .btn[disabled]{opacity:.4;pointer-events:none}
+  #foot{display:flex;justify-content:space-between;align-items:center;padding:0 14px 10px;font-size:12px;font-weight:700}
+  #foot label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  #best{opacity:.7}
+
+  /* modal */
+  #modal{position:fixed;inset:0;background:#1d2a44cc;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  #modal.show{display:flex}
+  .card{background:#fff;border:4px solid var(--ink);border-radius:24px;padding:22px 20px;max-width:360px;width:100%;text-align:center;box-shadow:0 8px 0 var(--ink);animation:pop .4s cubic-bezier(.3,1.7,.5,1)}
+  @keyframes pop{from{transform:scale(.4)}}
+  .card .face{width:110px;height:110px;margin:-70px auto 6px;border-radius:50%;border:4px solid var(--ink);background:#f3d2b3 url(leo.webp) no-repeat;background-size:135px 149px;background-position:-14px -22px}
+  .card h2{margin:6px 0 2px;font-size:26px}
+  .card .stars{font-size:38px;letter-spacing:4px}
+  .card p{margin:6px 0;font-weight:600;line-height:1.5}
+  .card .tip{background:#fff6d6;border-radius:12px;padding:8px 10px;font-size:13px;text-align:left}
+  .card .btn{margin-top:12px;background:var(--navy);width:100%}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="title"></h1>
+    <span><a class="pill" href="../" style="text-decoration:none;color:inherit;display:inline-block;margin-right:6px">🏠</a><button class="pill" id="langBtn">EN</button></span>
+  </header>
+
+  <div id="timerBox">
+    <div id="clock">0:00</div>
+    <div id="stageName"></div>
+  </div>
+  <div id="ladder"></div>
+
+  <div id="scene">
+    <div id="space"></div>
+    <div id="floor"></div>
+    <div id="bubble"></div>
+    <svg id="bolt" viewBox="0 0 120 300"><path d="M70 0 L20 130 L60 130 L25 300 L105 110 L62 110 L95 0Z" fill="#fff36b" stroke="#ffb400" stroke-width="5" stroke-linejoin="round"/></svg>
+    <div id="bomb">💣</div>
+
+    <div id="rig">
+      <svg viewBox="105 345 90 120" id="flames"><g>
+        <path d="M110 345 Q150 480 190 345Z" fill="#ff8a1f"/><path d="M125 345 Q150 440 175 345Z" fill="#ffe14d"/><path d="M138 345 Q150 400 162 345Z" fill="#fff"/></g></svg>
+      <!-- toilet back (tank) -->
+      <svg class="full toiletPart" viewBox="0 0 300 390">
+        <g id="fins">
+          <path d="M60 300 L20 370 L70 350Z" fill="#d92b3a" stroke="#1d2a44" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M240 300 L280 370 L230 350Z" fill="#d92b3a" stroke="#1d2a44" stroke-width="4" stroke-linejoin="round"/>
+        </g>
+        <rect x="70" y="110" width="160" height="125" rx="16" fill="#fff" stroke="#1d2a44" stroke-width="5"/>
+        <rect x="60" y="100" width="180" height="22" rx="10" fill="#f4f7fb" stroke="#1d2a44" stroke-width="5"/>
+        <rect x="196" y="128" width="26" height="10" rx="5" fill="#c9d3df" stroke="#1d2a44" stroke-width="3"/>
+      </svg>
+      <!-- Leo (body + head) -->
+      <div id="leo">
+        <svg class="full" viewBox="0 0 300 390">
+          <!-- arms -->
+          <path d="M92 190 Q50 230 82 272" fill="none" stroke="#1f3070" stroke-width="26" stroke-linecap="round"/>
+          <path d="M208 190 Q250 230 218 272" fill="none" stroke="#1f3070" stroke-width="26" stroke-linecap="round"/>
+          <circle cx="84" cy="276" r="14" fill="#f3d2b3" stroke="#1d2a44" stroke-width="4"/>
+          <circle cx="216" cy="276" r="14" fill="#f3d2b3" stroke="#1d2a44" stroke-width="4"/>
+          <!-- torso: red varsity jacket -->
+          <path d="M92 170 Q150 150 208 170 L214 280 L86 280Z" fill="#d92b3a" stroke="#1d2a44" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M120 162 L150 200 L180 162" fill="#c8a98f" stroke="#1d2a44" stroke-width="4"/>
+          <path d="M150 200 L150 280" stroke="#1d2a44" stroke-width="3"/>
+          <circle cx="150" cy="225" r="3.5" fill="#fff"/><circle cx="150" cy="250" r="3.5" fill="#fff"/>
+          <path d="M114 162 L150 206 L186 162" fill="none" stroke="#1f3070" stroke-width="7"/>
+          <path d="M114 162 L150 206 L186 162" fill="none" stroke="#fff" stroke-width="2"/>
+          <!-- yellow lanyard -->
+          <path d="M132 168 Q140 215 150 230" fill="none" stroke="#ffc93c" stroke-width="5"/>
+          <!-- backpack straps -->
+          <path d="M100 172 L104 278" stroke="#2c4bd1" stroke-width="12"/>
+          <path d="M200 172 L196 278" stroke="#2c4bd1" stroke-width="12"/>
+          <!-- dangling legs + shoes (pants down!) -->
+          <rect x="112" y="300" width="28" height="60" rx="12" fill="#f3d2b3" stroke="#1d2a44" stroke-width="4"/>
+          <rect x="160" y="300" width="28" height="60" rx="12" fill="#f3d2b3" stroke="#1d2a44" stroke-width="4"/>
+          <rect x="104" y="340" width="92" height="16" rx="8" fill="#5a6b8c" stroke="#1d2a44" stroke-width="4"/>
+          <path d="M104 362 h42 a8 8 0 0 1 0 18 h-42 a10 10 0 0 1 0-18Z" fill="#fff" stroke="#1d2a44" stroke-width="4"/>
+          <path d="M154 362 h42 a10 10 0 0 1 0 18 h-42 a8 8 0 0 1 0-18Z" fill="#fff" stroke="#1d2a44" stroke-width="4"/>
+        </svg>
+        <div id="halo"></div>
+        <svg id="frizz" viewBox="0 0 156 60"><path d="M6 58 L14 20 L24 50 L34 8 L46 46 L58 2 L70 44 L80 0 L92 44 L104 4 L114 46 L126 10 L136 50 L146 18 L152 58Z" fill="#1d1d1d"/></svg>
+        <div id="head"><div id="blackeye"></div><div id="dizzy">💫 ⭐ 💫</div></div>
+        <div id="daze">🐦</div>
+        <div id="bulb">💡</div>
+        <div id="smoke"></div>
+      </div>
+      <!-- toilet front (bowl) -->
+      <svg class="full toiletPart" viewBox="0 0 300 390" style="pointer-events:none">
+        <path d="M60 262 Q60 320 110 335 L118 378 L182 378 L190 335 Q240 320 240 262Z" fill="#fff" stroke="#1d2a44" stroke-width="5" stroke-linejoin="round"/>
+        <ellipse cx="150" cy="262" rx="94" ry="16" fill="#f4f7fb" stroke="#1d2a44" stroke-width="5"/>
+        <path d="M80 290 Q90 318 120 326" fill="none" stroke="#dbe3ec" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div id="boom"></div>
+    <div id="bh"><div class="disk flat"></div><div class="disk"></div><div class="core"></div><div class="eyes">◕ ◕</div></div>
+    <div id="heroes"></div>
+    <div id="fact"></div>
+    <div id="redAlert"></div>
+    <div id="bossBar"><span class="t"></span><div class="hp"><b></b></div></div>
+    <div id="tinyStar">✨</div>
+    <div id="ball">⚽</div>
+    <div id="dad">
+      <div id="dadBubble"></div>
+      <svg viewBox="0 0 190 380" width="190" height="380" style="position:absolute;left:0;top:0;overflow:visible">
+        <defs><pattern id="stripes" width="24" height="10" patternUnits="userSpaceOnUse"><rect width="12" height="10" fill="#ffc93c"/><rect x="12" width="12" height="10" fill="#e8362d"/></pattern></defs>
+        <path d="M70 262 L66 344" stroke="#f1c9a5" stroke-width="22" stroke-linecap="round"/>
+        <rect x="54" y="320" width="26" height="30" rx="6" fill="#fff" stroke="#1d2a44" stroke-width="4"/>
+        <path d="M42 346 h36 a10 10 0 0 1 0 22 h-40 a10 10 0 0 1 4-22Z" fill="#1d2a44"/>
+        <g id="dadLeg">
+          <path d="M100 262 L108 344" stroke="#f1c9a5" stroke-width="22" stroke-linecap="round"/>
+          <rect x="94" y="320" width="26" height="30" rx="6" fill="#fff" stroke="#1d2a44" stroke-width="4"/>
+          <path d="M96 346 h36 a10 10 0 0 1 0 22 h-40 a10 10 0 0 1 4-22Z" fill="#1d2a44"/>
+        </g>
+        <path d="M44 240 h104 v34 h-46 l-4 -10 l-4 10 h-50z" fill="#2c4bd1" stroke="#1d2a44" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M44 244 L56 156 Q96 144 136 156 L148 244Z" fill="#d63fd0" stroke="#1d2a44" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M56 156 Q96 144 136 156 L140 186 Q96 172 52 186Z" fill="#2a2457"/>
+        <path d="M80 152 Q96 168 112 152" fill="none" stroke="#d63fd0" stroke-width="6"/>
+        <text x="80" y="212" font-size="34" font-weight="900" fill="#fff" stroke="#1d2a44" stroke-width="2">10</text>
+        <path d="M58 166 Q24 200 44 236" fill="none" stroke="#f1c9a5" stroke-width="18" stroke-linecap="round"/>
+        <path d="M134 166 Q178 150 172 112" fill="none" stroke="#f1c9a5" stroke-width="18" stroke-linecap="round"/>
+        <text x="156" y="108" font-size="30">🤙</text>
+      </svg>
+      <div id="dadHead">👨</div>
+    </div>
+    <div id="mom">
+      <div id="momBubble"></div>
+      <svg viewBox="0 0 190 380" width="190" height="380" style="position:absolute;left:0;top:0;overflow:visible">
+        <g id="momLeg">
+          <path d="M104 262 L112 350" stroke="#f3d2b3" stroke-width="22" stroke-linecap="round"/>
+          <path d="M96 344 h34 a12 12 0 0 1 0 24 h-38 a10 10 0 0 1 0-20Z" fill="#ff4fa3" stroke="#1d2a44" stroke-width="4"/>
+        </g>
+        <path d="M74 262 L70 350" stroke="#f3d2b3" stroke-width="22" stroke-linecap="round"/>
+        <path d="M50 346 h30 a10 10 0 0 1 0 22 h-34 a10 10 0 0 1 4-22Z" fill="#ff4fa3" stroke="#1d2a44" stroke-width="4"/>
+        <path d="M44 268 L58 160 Q96 148 134 160 L148 268Z" fill="#9b6bff" stroke="#1d2a44" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M62 200 h66 v58 q-33 14 -66 0z" fill="#fff" stroke="#1d2a44" stroke-width="4"/>
+        <path d="M84 218 q12 -12 22 0 q-11 16 -11 16 q0 0 -11 -16z" fill="#ff4fa3"/>
+        <path d="M60 168 Q20 196 52 222" fill="none" stroke="#9b6bff" stroke-width="20" stroke-linecap="round"/>
+        <path d="M132 168 Q174 196 140 222" fill="none" stroke="#9b6bff" stroke-width="20" stroke-linecap="round"/>
+        <circle cx="54" cy="222" r="11" fill="#f3d2b3" stroke="#1d2a44" stroke-width="4"/>
+        <circle cx="138" cy="222" r="11" fill="#f3d2b3" stroke="#1d2a44" stroke-width="4"/>
+        <text x="150" y="150" font-size="30">💢</text>
+      </svg>
+      <div id="momHead"></div>
+    </div>
+    <div id="flash"></div>
+  </div>
+
+  <div id="controls">
+    <button class="btn" id="startBtn"></button>
+    <button class="btn" id="doneBtn" disabled></button>
+  </div>
+  <div id="foot">
+    <label><input type="checkbox" id="fast"> <span id="fastTxt"></span></label>
+    <span id="best"></span>
+  </div>
+</div>
+
+<div id="modal"><div class="card">
+  <div class="face"></div>
+  <div class="stars" id="mStars"></div>
+  <h2 id="mTitle"></h2>
+  <p id="mText"></p>
+  <div class="tip" id="mTip"></div>
+  <button class="btn" id="mBtn"></button>
+</div></div>
+
+<script>
+/* ---------- text ---------- */
+const T = {
+  zh:{
+    title:'小Leo马桶大冒险', sub:"Leo's Toilet Timer",
+    start:'🚽 坐上去！', restart:'🔄 再来一次', done:'✅ 拉完啦！',
+    fast:'⚡快速演示(20倍速)', best:'最快纪录', none:'暂无',
+    stages:[
+      ['乖乖坐好中','1分半内拉完最棒！'],
+      ['单只黑眼圈！','啪！一拳打在眼睛上'],
+      ['头顶冒光！','坐太久，脑袋都发光了'],
+      ['被闪电击中！','轰隆！头发全炸啦'],
+      ['炸弹炸飞！','BOOM！屁股都烤焦了'],
+      ['火箭喷射！','马桶变火箭，飞向太空！'],
+      ['宇宙守护者来啦！','三个光之英雄一起拳打脚踢'],
+      ['掉进黑洞！','连人带马桶被吸成面条！'],
+      ['终极BOSS：妈妈！','一脚把你踢到外太空！'],
+      ['隐藏BOSS：爸爸！','一脚射门，马桶被踢爆了！'],
+    ],
+    bubbles:[
+      ['嗯嗯…加油！','肚子咕噜咕噜～'],
+      ['哎哟！我的眼睛！','谁打我？！'],
+      ['我…我在发光？','脑袋像灯泡！'],
+      ['啊啊啊被电啦！⚡','头发变成刺猬了！'],
+      ['我飞起来啦！💣','屁股好烫！'],
+      ['3、2、1…发射！🚀','妈妈～我在太空！'],
+      ['别打啦！我马上就好！','三打一不公平！😵'],
+      ['我被拉成面条啦～🍜','黑洞先生放过我！'],
+      ['妈妈我错了！！😱','啊——！飞——走——啦——'],
+      ['……','我的马桶呢？😶','（发呆中……）'],
+    ],
+    words:['','啪！','叮～','咔嚓！','BOOM!','发射!','守护者出击!','吸～～!','⚠️ 终极BOSS','⚽ 隐藏BOSS'],
+    boss:'⚠️ 终极BOSS 出现 ⚠️', bossName:'妈妈', momSay:['LEO！还不起来？！','我数到三！一！二！','下次快点！哼！'], kick:'妈妈无敌飞踢！', bye:'Leo 被踢到外太空啦～',
+    dadBoss:'⚽ 隐藏BOSS 爸爸 ⚽', dadName:'爸爸', dadSay:['看爸爸的射门！','GOAL！球进啦！🎉','马桶没了，起来吧！'], shot:'爸爸大力射门！', goal:'GOOOAL!!',
+    hits:['砰！','嘭！','咚！','啪啪！','旋风踢！'], beam:'合体光线！', spit:'噗！白洞吐出来啦',
+    times:['0','1.5分','2.5分','3.5分','4.5分','5.5分','6.5分','7.5分','8.5分','10分'],
+    results:[
+      ['马桶闪电侠','⭐⭐⭐','{t} 就搞定！又快又健康，你是超级快手！'],
+      ['准时小勇士','⭐⭐','{t}，还不错！下次争取1分半内！'],
+      ['发光小灯泡','⭐','{t}，有点久哦，头都冒光了～'],
+      ['被炸飞的Leo','💥','{t}！已经被闪电和炸弹招呼过啦，下次快一点！'],
+      ['太空宇航员','🚀','{t}！你都飞到太空去了！妈妈在地球等你～'],
+      ['被守护者教育了','🦸','{t}！三位宇宙守护者都看不下去，组队来催你啦！'],
+      ['黑洞面条人','🕳️','{t}！你掉进黑洞变成面条了！还好被白洞吐了回来～'],
+      ['被妈妈踢上太空','👩‍🚀','{t}！终极BOSS妈妈出场，一脚把你踢到外太空！下次可别惹妈妈啦～'],
+      ['马桶被爸爸踢爆了','⚽💥','{t}！爸爸一脚射门把马桶踢爆了，你只能蹲在原地发呆…下次快点吧！'],
+    ],
+    factTitle:'黑洞小知识',
+    facts:['黑洞的引力超级大，连光都逃不出来，所以它是黑的！','掉进黑洞的东西会被拉得又细又长，科学家叫它“面条化”🍜',
+      '黑洞外面那圈亮亮的光环叫“吸积盘”，是被吸进去的气体在发光。','银河系中心有个超大黑洞，叫“人马座A*”，比太阳重400万倍！',
+      '黑洞边缘有一条“事件视界”，过了这条线就再也回不来了。','2019年，科学家第一次拍到了黑洞的照片，像一个发光的甜甜圈🍩',
+      '在黑洞旁边，时间会变慢！在那待一会，地球上可能过了好多年。'],
+    tip:'💡 小知识：坐马桶太久，屁股和腿会发麻，还容易长“痔疮”小肉球。拉不出来就先起来，多喝水、多吃蔬菜水果，下次会更顺利！别在马桶上玩手机或看书哦。',
+    again:'再来一局'
+  },
+  en:{
+    title:"Leo's Toilet Adventure", sub:'小Leo马桶大冒险',
+    start:'🚽 Sit down!', restart:'🔄 Try again', done:"✅ I'm done!",
+    fast:'⚡Fast demo (20x)', best:'Best', none:'none',
+    stages:[
+      ['Sitting nicely','Finish in 90 sec for a gold star!'],
+      ['Black eye!','POW! Right in one eye'],
+      ['Head is glowing!','Sat so long your head lights up'],
+      ['Struck by lightning!','ZAP! Hair goes crazy'],
+      ['Bomb blast!','BOOM! Bottom got toasted'],
+      ['Rocket launch!','Toilet turns into a rocket!'],
+      ['Cosmo Guards attack!','Three light heroes punch & kick'],
+      ['Sucked into a black hole!','Leo + toilet turn into spaghetti!'],
+      ['FINAL BOSS: MOM!','One kick to outer space!'],
+      ['SECRET BOSS: DAD!','One shot blows up the toilet!'],
+    ],
+    bubbles:[
+      ['Hmm... come on!','Tummy rumbling~'],
+      ['Ouch! My eye!','Who hit me?!'],
+      ["I'm... glowing?",'My head is a light bulb!'],
+      ['AAAH! Zapped! ⚡','My hair is a hedgehog!'],
+      ["I'm flying! 💣",'My bottom is hot!'],
+      ['3, 2, 1... LIFT OFF! 🚀','Mom~ I am in space!'],
+      ["Stop! I'm almost done!",'Three against one?! 😵'],
+      ["I'm turning into noodles~ 🍜",'Mr. Black Hole, let me go!'],
+      ["Mom I'm sorry!! 😱",'Aaaaah — byeeeee —'],
+      ['...','Where did my toilet go? 😶','(staring blankly...)'],
+    ],
+    words:['','POW!','DING~','ZAP!','BOOM!','BLAST OFF!','GUARDS GO!','SLURRRP!','⚠️ FINAL BOSS','⚽ SECRET BOSS'],
+    boss:'⚠️ FINAL BOSS ⚠️', bossName:'MOM', momSay:['LEO! Get up NOW!','I am counting to three! One! Two!','Be faster next time! Hmph!'], kick:'MOM SUPER KICK!', bye:'Leo got kicked into space~',
+    dadBoss:'⚽ SECRET BOSS: DAD ⚽', dadName:'DAD', dadSay:['Watch Dad shoot!','GOAL!! 🎉','No more toilet. Get up!'], shot:'DAD POWER SHOT!', goal:'GOOOAL!!',
+    hits:['POW!','BAM!','WHAM!','THWACK!','SPIN KICK!'], beam:'TEAM BEAM!', spit:'PTOO! White hole!',
+    times:['0','1.5m','2.5m','3.5m','4.5m','5.5m','6.5m','7.5m','8.5m','10m'],
+    results:[
+      ['Toilet Flash','⭐⭐⭐','Done in {t}! Fast and healthy — super speedy!'],
+      ['On-time Hero','⭐⭐','{t} — not bad! Try for under 90 seconds next time!'],
+      ['Little Light Bulb','⭐','{t} — a bit long, your head started glowing~'],
+      ['Blasted Leo','💥','{t}! Lightning AND a bomb got you. Be faster next time!'],
+      ['Space Astronaut','🚀','{t}! You flew to outer space! Mom is waiting on Earth~'],
+      ['Schooled by Guards','🦸','{t}! Even the Cosmo Guards teamed up to hurry you up!'],
+      ['Black Hole Noodle','🕳️','{t}! You fell into a black hole and became spaghetti! Luckily a white hole spat you back~'],
+      ['Kicked to Space by Mom','👩‍🚀','{t}! Final boss MOM showed up and kicked you into outer space! Never make Mom wait~'],
+      ['Toilet Blown Up by Dad','⚽💥','{t}! Dad took one shot and the toilet exploded. Now you are just squatting there, staring... Be faster next time!'],
+    ],
+    factTitle:'Black hole fact',
+    facts:['A black hole pulls so hard that not even light can escape — that is why it looks black!','Things falling in get stretched long and thin. Scientists call it "spaghettification" 🍜',
+      'The glowing ring around a black hole is the "accretion disk": hot gas swirling in.','The center of our Milky Way has a giant black hole, Sagittarius A*, 4 million times heavier than the Sun!',
+      'The edge of a black hole is the "event horizon". Cross it and you can never come back.','In 2019 scientists took the first photo of a black hole. It looks like a glowing donut 🍩',
+      'Near a black hole time slows down! A few minutes there could be years on Earth.'],
+    tip:"💡 Fun fact: sitting on the toilet too long makes your legs go numb and can cause sore bumps called hemorrhoids. If nothing comes, get up and try later! Drink water, eat veggies & fruit, and no phones or books on the toilet.",
+    again:'Play again'
+  }
+};
+let lang = localStorage.getItem('leoLang') || 'zh';
+
+/* ---------- stage thresholds (seconds of real sitting time) ---------- */
+const STAGE_AT = [0, 90, 150, 210, 270, 330, 390, 450, 510, 600];
+const ICONS = ['😊','👁️','💡','⚡','💣','🚀','🦸','🕳️','👩','⚽'];
+
+/* ---------- elements ---------- */
+const $ = id => document.getElementById(id);
+const el = {head:$('head'),leo:$('leo'),rig:$('rig'),blackeye:$('blackeye'),dizzy:$('dizzy'),halo:$('halo'),bulb:$('bulb'),
+  frizz:$('frizz'),bolt:$('bolt'),flash:$('flash'),bomb:$('bomb'),boom:$('boom'),flames:$('flames'),fins:$('fins'),
+  space:$('space'),bh:$('bh'),mom:$('mom'),momLeg:$('momLeg'),momBubble:$('momBubble'),bossBar:$('bossBar'),redAlert:$('redAlert'),tinyStar:$('tinyStar'),dad:$('dad'),dadHead:$('dadHead'),dadLeg:$('dadLeg'),dadBubble:$('dadBubble'),ball:$('ball'),heroes:$('heroes'),fact:$('fact'),bubble:$('bubble'),scene:$('scene'),smoke:$('smoke')};
+
+/* ---------- state ---------- */
+let running=false, elapsed=0, last=0, stage=0, loopTimer=null, bubbleTimer=null, previewMode=false;
+
+/* ---------- audio (generated, no files) ---------- */
+let ac;
+function audio(){ if(!ac) ac = new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); return ac; }
+function tone(f1,f2,dur,type='square',vol=.15,delay=0){
+  const a=audio(), o=a.createOscillator(), g=a.createGain(), t=a.currentTime+delay;
+  o.type=type; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(Math.max(f2,1),t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur);
+}
+function noise(dur,vol=.4,lp=1200,delay=0){
+  const a=audio(), b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const s=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain(), t=a.currentTime+delay;
+  s.buffer=b; f.type='lowpass'; f.frequency.value=lp; g.gain.value=vol;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+const SFX = {
+  1:()=>{ noise(.15,.5,900); tone(300,80,.2,'sine',.3); },
+  2:()=>{ tone(880,880,.15,'sine',.15); tone(1320,1320,.3,'sine',.12,.12); },
+  3:()=>{ noise(.6,.6,5000); tone(1800,60,.5,'sawtooth',.12); },
+  4:()=>{ tone(900,900,.05,'square',.05); for(let i=0;i<6;i++) tone(1200,1200,.04,'square',.05,i*.15); noise(1.2,.9,500,1.0); tone(120,30,1,'sine',.5,1.0); },
+  5:()=>{ for(let i=0;i<3;i++) tone(660,660,.12,'square',.1,i*.5); noise(2.5,.5,900,1.5); tone(80,400,2.5,'sawtooth',.12,1.5); },
+  6:()=>{ tone(400,1200,.4,'triangle',.12); [0,.9,1.5,2.1,2.7].forEach(d=>{ noise(.12,.6,1400,d+.6); tone(220,90,.15,'square',.12,d+.6); });
+          tone(300,2400,1.1,'sawtooth',.1,3.4); tone(600,3000,1.1,'sine',.12,3.4); },
+  7:()=>{ tone(60,40,3,'sine',.35); tone(900,80,2.8,'triangle',.1,.8); noise(2.5,.25,300,.5); tone(200,900,.25,'square',.15,5.2); noise(.3,.5,2000,5.2); },
+  8:()=>{ for(let i=0;i<4;i++){ tone(600,900,.25,'square',.08,i*.5); tone(900,600,.25,'square',.08,i*.5+.25); }
+          [0,.45,.9].forEach(d=>{ tone(90,60,.25,'sine',.45,2+d); noise(.1,.4,300,2+d); });
+          tone(150,40,.3,'sine',.6,4.2); noise(.25,.8,2500,4.2); tone(400,2600,1.4,'triangle',.12,4.3); tone(2000,2000,.2,'sine',.1,6); tone(3000,3000,.3,'sine',.08,6.15); },
+  9:()=>{ for(let i=0;i<3;i++) tone(520,520,.18,'square',.08,i*.35); tone(1046,1046,.5,'square',.08,1.05);
+          [1.8,2.1,2.4,2.7].forEach(d=>noise(.05,.25,900,d));
+          tone(200,60,.2,'sine',.5,3.2); noise(.1,.6,3000,3.2); tone(1500,400,.5,'sawtooth',.06,3.25);
+          noise(1.5,1,600,3.75); tone(110,25,1.3,'sine',.6,3.75);
+          [4.8,5,5.2,5.4].forEach((d,i)=>tone([523,659,784,1047][i],[523,659,784,1047][i],.25,'triangle',.14,d)); noise(1.6,.18,4000,4.8); },
+  done:()=>{ noise(1.4,.35,700); [523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.15,.4+i*.13)); }
+};
+
+/* ---------- helpers ---------- */
+const fmt = s => { s=Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const fmtWord = s => { s=Math.floor(s); const m=Math.floor(s/60), r=s%60;
+  return lang==='zh' ? (m?m+'分':'')+r+'秒' : (m?m+'m ':'')+r+'s'; };
+function word(txt){ if(!txt) return; const w=document.createElement('div'); w.className='word'; w.textContent=txt; const n=[...txt].length*(/[\u4e00-\u9fff]/.test(txt)?1.6:1); if(n>9) w.style.fontSize=Math.max(26,Math.floor(540/n))+'px'; el.scene.appendChild(w); setTimeout(()=>w.remove(),1400); }
+function say(i){ const b=T[lang].bubbles[i]; el.bubble.textContent=b[Math.floor(Math.random()*b.length)]; el.bubble.classList.add('show');
+  clearTimeout(bubbleTimer); bubbleTimer=setTimeout(()=>el.bubble.classList.remove('show'),2600); }
+function restart(node,cls){ node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
+function smoke(n=5){ for(let i=0;i<n;i++){ const p=document.createElement('div'); p.className='puff';
+  p.style.left=(Math.random()*50)+'px'; p.style.top='30px'; p.style.setProperty('--dx',(Math.random()*60-30)+'px');
+  p.style.animationDelay=(i*.15)+'s'; el.smoke.appendChild(p); setTimeout(()=>p.remove(),2600);} }
+function vibrate(p){ if(navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); }
+
+/* ---------- effects per stage ---------- */
+const FX = {
+  1(){ el.blackeye.classList.add('show'); el.dizzy.classList.add('show'); restart(el.leo,'shake'); vibrate(80); },
+  2(){ el.halo.classList.add('show'); el.bulb.classList.add('show'); },
+  3(){ // lightning strike
+    const r=el.scene.getBoundingClientRect(), h=el.rig.getBoundingClientRect();
+    el.bolt.style.height=(h.top-r.top+40)+'px';
+    el.bolt.animate([{opacity:1},{opacity:0},{opacity:1},{opacity:0}],{duration:500});
+    restart(el.flash,'go'); restart(el.leo,'zap'); restart(el.scene,'shake');
+    el.frizz.classList.add('show'); el.head.classList.add('sooty'); setTimeout(()=>smoke(6),300); vibrate([60,40,60,40,120]);
+  },
+  4(){ // bomb falls, explodes, Leo flies
+    const b=el.bomb;
+    b.animate([{opacity:1,transform:'translateY(0)'},{opacity:1,transform:`translateY(${el.scene.clientHeight*.62}px) rotate(200deg)`}],
+      {duration:1000,easing:'cubic-bezier(.5,0,1,.6)',fill:'forwards'});
+    setTimeout(()=>{
+      b.getAnimations().forEach(a=>a.cancel()); b.style.opacity=0;
+      restart(el.boom,'go'); restart(el.flash,'go'); restart(el.scene,'shake'); vibrate([200,50,200]);
+      el.head.classList.add('sooty'); el.frizz.classList.add('show');
+      el.leo.animate([
+        {transform:'translate(0,0) rotate(0)'},
+        {transform:'translate(60px,-260px) rotate(380deg)',offset:.45},
+        {transform:'translate(-20px,-180px) rotate(620deg)',offset:.7},
+        {transform:'translate(0,0) rotate(720deg)'}],{duration:1800,easing:'ease-in-out'});
+      setTimeout(()=>smoke(8),1700);
+    },1000);
+  },
+  5(){ // rocket launch
+    el.fins.classList.add('show'); el.flames.classList.add('show'); restart(el.rig,'shake');
+    setTimeout(()=>{
+      el.space.style.opacity=1;
+      el.rig.animate([
+        {transform:'translateY(0)'},
+        {transform:`translateY(${-el.scene.clientHeight*1.3}px) rotate(-6deg)`,offset:.45},
+        {transform:`translateY(${-el.scene.clientHeight*1.3}px) rotate(6deg)`,offset:.55},
+        {transform:'translateY(0)'}],{duration:4200,easing:'ease-in-out'});
+    },1400);
+    setTimeout(()=>{ if(stage<5||stage>=8) el.space.style.opacity=0; },5800);
+  }
+};
+
+const HERO_COLORS=[['#2f7bff','#ffd84d'],['#22b573','#ff7a3d'],['#8b5cf6','#ff4fa3']];
+function heroSVG(c,a,flip){
+  return `<svg viewBox="0 0 100 150" width="100" height="150" style="transform:scaleX(${flip?-1:1})">
+  <path d="M50 2 L60 22 L40 22Z" fill="${a}" stroke="#1d2a44" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M22 70 Q4 110 12 140 L30 112Z" fill="${a}" stroke="#1d2a44" stroke-width="3" stroke-linejoin="round" opacity=".9"/>
+  <rect x="34" y="108" width="13" height="30" rx="5" fill="${c}" stroke="#1d2a44" stroke-width="3"/>
+  <rect x="53" y="108" width="13" height="30" rx="5" fill="${c}" stroke="#1d2a44" stroke-width="3"/>
+  <rect x="30" y="132" width="19" height="12" rx="6" fill="${a}" stroke="#1d2a44" stroke-width="3"/>
+  <rect x="51" y="132" width="19" height="12" rx="6" fill="${a}" stroke="#1d2a44" stroke-width="3"/>
+  <path d="M30 72 L14 92" stroke="${c}" stroke-width="12" stroke-linecap="round"/>
+  <path d="M70 72 L92 70" stroke="${c}" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="13" cy="94" r="9" fill="#fff" stroke="#1d2a44" stroke-width="3"/>
+  <circle cx="94" cy="70" r="10" fill="#fff" stroke="#1d2a44" stroke-width="3"/>
+  <rect x="28" y="60" width="44" height="54" rx="16" fill="${c}" stroke="#1d2a44" stroke-width="4"/>
+  <rect x="28" y="98" width="44" height="8" fill="${a}" stroke="#1d2a44" stroke-width="3"/>
+  <path d="M50 70 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#ffe14d" stroke="#1d2a44" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="50" cy="38" r="24" fill="#eef3fa" stroke="#1d2a44" stroke-width="4"/>
+  <rect class="visor" x="31" y="30" width="38" height="15" rx="7.5" fill="#5ff3ff" stroke="#1d2a44" stroke-width="3"/>
+  <path d="M40 52 Q50 57 60 52" fill="none" stroke="#1d2a44" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+function burst(x,y,txt){
+  const b=document.createElement('div'); b.className='stars-burst'; b.textContent='💥'; b.style.left=x+'px'; b.style.top=y+'px';
+  el.scene.appendChild(b); b.animate([{transform:'scale(.2)',opacity:1},{transform:'scale(1.8)',opacity:0}],{duration:500}); setTimeout(()=>b.remove(),520);
+  if(txt) word(txt);
+}
+FX[6]=function(){ // Cosmo Guards: fly in, punch & kick combo, team beam, fly away
+  el.heroes.innerHTML=''; const W=el.scene.clientWidth, H=el.scene.clientHeight;
+  const r=el.rig.getBoundingClientRect(), sc=el.scene.getBoundingClientRect();
+  const cx=r.left-sc.left+r.width/2, headY=r.top-sc.top+r.height*.22;
+  const spots=[{x:cx-170,y:headY-10,from:[-260,0],flip:false},{x:cx+70,y:headY-10,from:[260,0],flip:true},{x:cx-50,y:headY-170,from:[0,-300],flip:false}];
+  const hs=spots.map((p,i)=>{ const h=document.createElement('div'); h.className='hero'; h.innerHTML=heroSVG(...HERO_COLORS[i],p.flip);
+    h.style.left=Math.max(-10,Math.min(W-90,p.x))+'px'; h.style.top=Math.max(-20,p.y)+'px'; el.heroes.appendChild(h);
+    h.animate([{opacity:1,transform:`translate(${p.from[0]}px,${p.from[1]}px) rotate(${p.from[0]?-20:0}deg)`},{opacity:1,transform:'none'}],
+      {duration:500,delay:i*180,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'}); return h; });
+  const hits=T[lang].hits;
+  const punch=(i,dx,dy,t,txt)=>setTimeout(()=>{
+    hs[i].animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) rotate(${dx>0?12:-12}deg)`},{transform:'none'}],{duration:260});
+    el.leo.animate([{transform:'none'},{transform:`translate(${dx*.5}px,${dy*.3}px) rotate(${dx>0?10:-10}deg)`},{transform:'none'}],{duration:320});
+    burst(cx+(dx>0?-60:40),headY+30+(dy>0?-30:0),txt); vibrate(60);
+  },t);
+  punch(0,45,0,900,hits[0]); punch(1,-45,0,1500,hits[1]); punch(0,45,0,2100,hits[2]); punch(1,-45,0,2400,hits[3]);
+  setTimeout(()=>{ // flying kick from top hero
+    hs[2].animate([{transform:'none'},{transform:'translate(0,110px) rotate(200deg)'},{transform:'none'}],{duration:600});
+    setTimeout(()=>{ el.leo.animate([{transform:'none'},{transform:'translateY(30px) scale(1.1,.8)'},{transform:'none'}],{duration:350}); burst(cx-20,headY-20,hits[4]); el.dizzy.classList.add('show'); },300);
+  },2700);
+  setTimeout(()=>{ // team beam
+    [0,1].forEach(i=>{ const b=document.createElement('div'); b.className='beam'; const fromLeft=i===0;
+      const x0=fromLeft?Math.max(0,cx-80):cx+10, w=70; b.style.left=x0+'px'; b.style.top=(headY+56)+'px'; b.style.width=w+'px';
+      el.heroes.appendChild(b); b.animate([{opacity:0,transform:'scaleX(0)',transformOrigin:fromLeft?'left':'right'},{opacity:1,transform:'scaleX(1)',transformOrigin:fromLeft?'left':'right'},{opacity:0}],{duration:1100,fill:'forwards'}); });
+    const b3=document.createElement('div'); b3.className='beam'; b3.style.left=(cx-13)+'px'; b3.style.top=(headY-80)+'px'; b3.style.width='26px'; b3.style.height='90px';
+    el.heroes.appendChild(b3); b3.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:1100,fill:'forwards'});
+    word(T[lang].beam); restart(el.flash,'go'); restart(el.leo,'zap'); el.head.classList.add('sooty'); setTimeout(()=>smoke(8),500); vibrate([100,50,300]);
+  },3400);
+  setTimeout(()=>{ hs.forEach((h,i)=>h.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translate(${[-300,300,0][i]}px,${-400}px) rotate(${[-30,30,0][i]}deg)`}],
+    {duration:700,delay:i*120,easing:'ease-in',fill:'forwards'})); },5000);
+  setTimeout(()=>el.heroes.innerHTML='',6200);
+};
+let factIdx=Math.floor(Math.random()*7), factTimer;
+function showFact(){ const t=T[lang]; el.fact.innerHTML='<b>'+t.factTitle+'</b>'+t.facts[factIdx++%t.facts.length]; el.fact.classList.add('show');
+  clearTimeout(factTimer); factTimer=setTimeout(()=>el.fact.classList.remove('show'),8000); }
+FX[7]=function(){ // black hole: suck in with spaghettification, spit out of a white hole
+  el.space.style.opacity=1; el.bh.classList.add('show'); showFact();
+  const sc=el.scene.getBoundingClientRect(), bh=el.bh.getBoundingClientRect(), r=el.rig.getBoundingClientRect();
+  const dy=(bh.top+bh.height/2)-(r.top+r.height*.5), k=parseFloat(el.rig.style.scale)||1;
+  for(let i=0;i<10;i++){ // stuff getting sucked in
+    const p=document.createElement('div'); p.className='sucked'; p.textContent=['⭐','🪐','🧻','☄️','🧦','🌙','🧻','✨','🦆','🍪'][i];
+    const a=Math.random()*Math.PI*2, R=Math.max(sc.width,sc.height)*.7; const x0=bh.left-sc.left+bh.width/2, y0=bh.top-sc.top+bh.height/2;
+    p.style.left=x0+'px'; p.style.top=y0+'px'; el.scene.appendChild(p);
+    p.animate([{transform:`translate(${Math.cos(a)*R}px,${Math.sin(a)*R}px) rotate(0) scale(1.2)`},
+               {transform:`translate(${Math.cos(a+2)*R*.35}px,${Math.sin(a+2)*R*.35}px) rotate(360deg) scale(1,.6)`,offset:.6},
+               {transform:'translate(-10px,-10px) rotate(900deg) scale(.1,2)'}],{duration:2200,delay:i*120,easing:'ease-in',fill:'forwards'});
+    setTimeout(()=>p.remove(),2200+i*120);
+  }
+  el.bh.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:1200,delay:2400,iterations:2});
+  el.rig.animate([
+    {transform:'none'},
+    {transform:'translate(0,-10px) rotate(-8deg)',offset:.08},
+    {transform:`translate(0,${dy*.55/k}px) rotate(200deg) scale(.75,1.5)`,offset:.28},
+    {transform:`translate(0,${dy/k}px) rotate(720deg) scale(.12,2.6)`,offset:.42},
+    {transform:`translate(0,${dy/k}px) rotate(900deg) scale(0)`,offset:.48},
+    {transform:`translate(0,${dy/k}px) rotate(900deg) scale(0)`,offset:.6},
+    {transform:`translate(0,${dy*.5/k}px) rotate(1260deg) scale(1.2)`,offset:.72},
+    {transform:'translate(0,-40px) rotate(1440deg) scale(1)',offset:.86},
+    {transform:'none'}],{duration:6500,easing:'ease-in-out'});
+  setTimeout(()=>{ el.bh.style.filter='invert(1) hue-rotate(180deg)'; restart(el.flash,'go'); word(T[lang].spit); vibrate([80,40,80]); },6500*.6);
+  setTimeout(()=>{ el.bh.style.filter=''; },6500*.8);
+};
+
+function momSay(i){ el.momBubble.textContent=T[lang].momSay[i]; el.momBubble.classList.add('show'); }
+FX[8]=function(){ // FINAL BOSS: Mom stomps in and kicks Leo into outer space
+  const t=T[lang], H=el.scene.clientHeight, k=parseFloat(el.rig.style.scale)||1;
+  el.space.style.opacity=0; el.bh.classList.remove('show'); el.fact.classList.remove('show'); el.momBubble.classList.remove('show');
+  el.momLeg.classList.remove('kick'); el.tinyStar.style.opacity=0;
+  el.mom.style.scale=k;
+  el.bossBar.querySelector('.t').textContent=t.boss; el.bossBar.querySelector('b').textContent=t.bossName+'  HP ∞';
+  el.bossBar.animate([{opacity:0,transform:'scale(2)'},{opacity:1,transform:'scale(1)',offset:.1},{opacity:1,offset:.85},{opacity:0}],{duration:2600});
+  restart(el.redAlert,'go');
+  el.mom.getAnimations().forEach(a=>a.cancel());
+  el.mom.animate([{opacity:1,transform:'translateX(260px)'},{opacity:1,transform:'translateX(160px) translateY(-30px)',offset:.33},
+    {opacity:1,transform:'translateX(160px)',offset:.4},{opacity:1,transform:'translateX(80px) translateY(-30px)',offset:.66},
+    {opacity:1,transform:'translateX(80px)',offset:.73},{opacity:1,transform:'translateX(0)'}],{duration:1400,delay:1500,easing:'ease-out',fill:'forwards'});
+  [1900,2350,2800].forEach(d=>setTimeout(()=>restart(el.scene,'shake'),d));
+  setTimeout(()=>{ momSay(0); say(8); },3000);
+  setTimeout(()=>momSay(1),3700);
+  setTimeout(()=>{ // THE KICK
+    el.momLeg.classList.add('kick'); word(t.kick); restart(el.flash,'go'); burst(el.scene.clientWidth*.5,H*.62,''); vibrate([300,60,300]);
+    el.head.classList.add('sooty'); el.dizzy.classList.add('show');
+    el.rig.animate([{transform:'none'},{transform:`translate(-60px,${-H*.6/k}px) rotate(-540deg) scale(.6)`,offset:.35},
+      {transform:`translate(-80px,${-H*1.6/k}px) rotate(-1440deg) scale(.15)`}],{duration:1600,easing:'cubic-bezier(.2,.6,.4,1)',fill:'forwards'});
+  },4200);
+  setTimeout(()=>{ el.momLeg.classList.remove('kick'); el.space.style.opacity=1; },4800);
+  setTimeout(()=>{ el.tinyStar.animate([{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1.6) rotate(90deg)'},{opacity:1,transform:'scale(1) rotate(180deg)'},{opacity:0,transform:'scale(.3)'}],{duration:1600}); word(t.bye); },5800);
+  setTimeout(()=>{ momSay(2); el.rig.getAnimations().forEach(a=>a.cancel());
+    el.rig.animate([{transform:`translateY(${-H*1.4/k}px) rotate(20deg)`},{transform:'translateY(20px)',offset:.8},{transform:'none'}],{duration:1400,easing:'ease-in'});
+    el.space.style.opacity=0; },7600);
+  setTimeout(()=>el.momBubble.classList.remove('show'),10500);
+};
+
+(()=>{ const im=new Image(); im.onload=()=>el.dadHead.classList.add('photo'); im.src='dad.webp'; })();
+function dadSay(i){ el.dadBubble.textContent=T[lang].dadSay[i]; el.dadBubble.classList.add('show'); }
+FX[9]=function(){ // SECRET BOSS: Dad runs in, power shot, toilet explodes, Leo left squatting and dazed
+  const t=T[lang], H=el.scene.clientHeight, W=el.scene.clientWidth, k=parseFloat(el.rig.style.scale)||1;
+  const sc=el.scene.getBoundingClientRect(), r=el.rig.getBoundingClientRect();
+  el.space.style.opacity=0; el.bh.classList.remove('show'); el.fact.classList.remove('show');
+  el.mom.getAnimations().forEach(a=>a.cancel()); el.momBubble.classList.remove('show');
+  el.rig.classList.remove('noToilet'); el.dadLeg.classList.remove('kick'); el.dadBubble.classList.remove('show');
+  el.dad.style.scale=k;
+  el.bossBar.querySelector('.t').textContent=t.dadBoss; el.bossBar.querySelector('b').textContent=t.dadName+'  ⚽ ∞';
+  el.bossBar.animate([{opacity:0,transform:'scale(2)'},{opacity:1,transform:'scale(1)',offset:.12},{opacity:1,offset:.85},{opacity:0}],{duration:2200});
+  // Dad dribbles in from the left
+  el.dad.getAnimations().forEach(a=>a.cancel());
+  el.dad.animate([{opacity:1,transform:'translateX(-240px)'},{opacity:1,transform:'translateX(-160px) translateY(-14px)',offset:.25},{opacity:1,transform:'translateX(-110px)',offset:.5},
+    {opacity:1,transform:'translateX(-60px) translateY(-14px)',offset:.75},{opacity:1,transform:'translateX(-12px)'}],{duration:1300,delay:500,easing:'linear',fill:'forwards'});
+  const footX=(r.left-sc.left)-12*k+140*k, footY=r.bottom-sc.top-40*k;
+  el.ball.style.left='0px'; el.ball.style.top='0px';
+  el.ball.animate([{opacity:1,transform:`translate(${footX-200*k}px,${footY}px) rotate(0)`},{opacity:1,transform:`translate(${footX}px,${footY}px) rotate(720deg)`}],{duration:1300,delay:500,fill:'forwards'});
+  setTimeout(()=>{ dadSay(0); say(9); },1900);
+  setTimeout(()=>{ // THE SHOT
+    el.dadLeg.classList.add('kick'); word(t.shot); vibrate(120);
+    const tx=r.left-sc.left+r.width*.5-18, ty=r.top-sc.top+r.height*.72;
+    el.ball.getAnimations().forEach(a=>a.cancel());
+    el.ball.animate([{opacity:1,transform:`translate(${footX}px,${footY}px) rotate(0) scale(1)`},{opacity:1,transform:`translate(${tx}px,${ty}px) rotate(900deg) scale(1.3)`}],{duration:550,easing:'ease-in',fill:'forwards'});
+  },3200);
+  setTimeout(()=>{ // KABOOM: toilet gone
+    el.ball.getAnimations().forEach(a=>a.cancel()); el.ball.style.opacity=0; el.dadLeg.classList.remove('kick');
+    el.boom.style.top=(r.top-sc.top+r.height*.75)+'px'; restart(el.boom,'go'); restart(el.flash,'go'); restart(el.scene,'shake'); vibrate([300,80,300]);
+    el.rig.classList.add('noToilet'); el.head.classList.add('sooty'); el.dizzy.classList.add('show'); el.frizz.classList.add('show');
+    const cx=r.left-sc.left+r.width/2, cy=r.top-sc.top+r.height*.75;
+    for(let i=0;i<14;i++){ const d=document.createElement('div'); d.className='debris'; const sz=10+Math.random()*26;
+      d.style.width=sz+'px'; d.style.height=(sz*.7)+'px'; d.style.left=cx+'px'; d.style.top=cy+'px'; el.scene.appendChild(d);
+      const a=Math.random()*Math.PI-Math.PI, R=160+Math.random()*220;
+      d.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*R}px,${Math.sin(a)*R}px) rotate(${Math.random()*900}deg)`,opacity:1,offset:.6},
+        {transform:`translate(${Math.cos(a)*R*1.2}px,${Math.sin(a)*R+260}px) rotate(${Math.random()*1200}deg)`,opacity:0}],{duration:1600,easing:'ease-out'});
+      setTimeout(()=>d.remove(),1650); }
+    setTimeout(()=>smoke(10),200);
+  },3750);
+  setTimeout(()=>{ word(t.goal); dadSay(1); el.dad.animate([{transform:'translateX(-12px)'},{transform:'translateX(-12px) translateY(-50px) rotate(-8deg)'},{transform:'translateX(-12px)'}],{duration:500,iterations:3}); },4800);
+  setTimeout(()=>{ say(9); dadSay(2); },7000);
+  setTimeout(()=>el.dadBubble.classList.remove('show'),10000);
+};
+
+function applyStatic(s){
+  // persistent look for current stage (stacking punishments)
+  el.blackeye.classList.toggle('show',s>=1); el.dizzy.classList.toggle('show',s>=1);
+  el.halo.classList.toggle('show',s>=2); el.bulb.classList.toggle('show',s>=2);
+  el.frizz.classList.toggle('show',s>=3); el.head.classList.toggle('sooty',s>=3);
+  el.fins.classList.toggle('show',s>=5&&s<9); el.flames.classList.toggle('show',s>=5&&s<9);
+  el.rig.classList.toggle('noToilet',s>=9); if(s<9){ el.dad.getAnimations().forEach(a=>a.cancel()); el.dadBubble.classList.remove('show'); el.ball.style.opacity=0; }
+  if(s>=9){ el.mom.getAnimations().forEach(a=>a.cancel()); el.momBubble.classList.remove('show'); }
+  el.space.style.opacity = (s>=5 && s<8) ? 1 : 0;
+  el.bh.classList.toggle('show',s===7); if(s<7) el.fact.classList.remove('show');
+}
+function trigger(s){
+  if(s<1) return;
+  FX[s](); SFX[s](); word(T[lang].words[s]); say(s);
+  clearInterval(loopTimer);
+  if(s===9) loopTimer=setInterval(()=>say(9),5000);
+  else if(s>=3) loopTimer=setInterval(()=>{ FX[s](); SFX[s](); word(T[lang].words[s]); say(s); }, ({5:7000,6:9000,7:10000,8:12000})[s]||6000);
+}
+function reset(){
+  clearInterval(loopTimer); stage=0; elapsed=0; applyStatic(0);
+  el.rig.getAnimations().forEach(a=>a.cancel()); el.leo.getAnimations().forEach(a=>a.cancel()); el.heroes.innerHTML=''; el.fact.classList.remove('show'); el.mom.getAnimations().forEach(a=>a.cancel()); el.momBubble.classList.remove('show'); el.momLeg.classList.remove('kick');
+}
+
+/* ---------- loop ---------- */
+function tick(now){
+  if(!running) return;
+  const dt=(now-last)/1000; last=now;
+  elapsed += dt * ($('fast').checked ? 20 : 1);
+  $('clock').textContent=fmt(elapsed);
+  let s=0; STAGE_AT.forEach((t,i)=>{ if(elapsed>=t) s=i; });
+  if(s!==stage){ stage=s; applyStatic(s); trigger(s); renderStage(); }
+  if(!$('fast').checked && Math.floor(elapsed)%40===0 && Math.floor(elapsed-dt)%40!==0 && stage===0) say(0);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- ui ---------- */
+function renderStage(){
+  const st=T[lang].stages[stage];
+  $('stageName').innerHTML = ICONS[stage]+' '+st[0]+'<span class="sub">'+st[1]+'</span>';
+  [...$('ladder').children].forEach((d,i)=>{ d.classList.toggle('on',i<=stage && (running||previewMode)); d.classList.toggle('next',running&&i===stage+1); });
+}
+function renderBest(){
+  const b=+localStorage.getItem('leoBest')||0;
+  $('best').textContent = T[lang].best+': '+(b?fmtWord(b):T[lang].none);
+}
+function renderLang(){
+  const t=T[lang]; document.documentElement.lang=lang;
+  $('title').innerHTML=t.title+'<small>'+t.sub+'</small>';
+  $('langBtn').textContent = lang==='zh'?'EN':'中文';
+  $('startBtn').textContent = running?t.restart:t.start;
+  $('doneBtn').textContent = t.done; $('fastTxt').textContent=t.fast;
+  $('ladder').innerHTML = ICONS.map((ic,i)=>`<div data-i="${i}">${ic}<b>${t.times[i]}</b></div>`).join('');
+  renderStage(); renderBest();
+}
+
+$('langBtn').onclick=()=>{ lang = lang==='zh'?'en':'zh'; localStorage.setItem('leoLang',lang); renderLang(); };
+$('startBtn').onclick=()=>{
+  audio(); previewMode=false; reset(); running=true; last=performance.now();
+  $('clock').textContent='0:00'; $('doneBtn').disabled=false; renderLang(); say(0); requestAnimationFrame(tick);
+};
+$('doneBtn').onclick=()=>{
+  if(!running) return; running=false; clearInterval(loopTimer); $('doneBtn').disabled=true; SFX.done();
+  const sec=elapsed, t=T[lang];
+  const r = sec<90?0 : sec<150?1 : sec<210?2 : sec<330?3 : sec<390?4 : sec<450?5 : sec<510?6 : sec<600?7 : 8;
+  const best=+localStorage.getItem('leoBest')||0;
+  if(!$('fast').checked && sec>=10 && (!best||sec<best)) localStorage.setItem('leoBest',Math.floor(sec));
+  $('mStars').textContent=t.results[r][1]; $('mTitle').textContent=t.results[r][0];
+  $('mText').textContent=t.results[r][2].replace('{t}',fmtWord(sec));
+  $('mTip').textContent=t.tip; $('mBtn').textContent=t.again;
+  setTimeout(()=>$('modal').classList.add('show'),600);
+  renderLang();
+};
+$('mBtn').onclick=()=>{ $('modal').classList.remove('show'); reset(); $('clock').textContent='0:00'; renderLang(); };
+// tap a ladder icon to preview that punishment (when not playing)
+$('ladder').onclick=e=>{
+  const d=e.target.closest('[data-i]'); if(!d||running) return; audio();
+  const s=+d.dataset.i; previewMode=true; reset(); stage=s; applyStatic(s); if(s>=5&&s<8) el.space.style.opacity=1; if(s===7) el.bh.classList.add('show');
+  trigger(s); clearInterval(loopTimer); renderStage();
+};
+
+// starfield
+for(let i=0;i<60;i++){ const s=document.createElement('i'); s.style.left=Math.random()*100+'%'; s.style.top=Math.random()*100+'%'; s.style.opacity=Math.random(); el.space.appendChild(s); }
+// scale rig on short screens
+function fit(){ const h=el.scene.clientHeight; const k=Math.min(1,(h*.88)/390, (el.scene.clientWidth*.95)/300); el.rig.style.scale=k; }
+addEventListener('resize',fit);
+renderLang(); fit();
+</script>
+</body>
+</html>
