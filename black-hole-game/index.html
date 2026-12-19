@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>小Leo黑洞大闯关 · Leo's Black Hole Quest</title>
+<title>黑洞躲来躲去 · Dodging Black Holes</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#070a26;color:#fff;touch-action:none;
@@ -65,9 +65,9 @@ const SKY=[['#2a43b5','#070a26'],['#6a2ba8','#12052b'],['#0f7c8a','#041a26'],['#
 const FOOD=['🪐','🌙','🚀','🍩','☄️'];
 
 const T={
-  zh:{title:'小Leo黑洞大闯关',lang:'EN',lv:n=>`第${n}关`,win:'过关啦！',voice:'zh-CN',
+  zh:{title:'黑洞躲来躲去',lang:'EN',lv:n=>`第${n}关`,win:'过关啦！',voice:'zh-CN',
     hi:'转方向盘，开黑洞！点苹果和小黑洞，拿星星！',sup:'超能黑洞来啦！快点它！',got:'哇！一百颗星！',won:n=>`太棒了！第${n}关过关！`},
-  en:{title:"Leo's Black Hole Quest",lang:'中',lv:n=>`Level ${n}`,win:'You did it!',voice:'en-US',
+  en:{title:"Dodging Black Holes",lang:'中',lv:n=>`Level ${n}`,win:'You did it!',voice:'en-US',
     hi:'Turn the wheel to drive! Tap apples and little black holes to get stars!',sup:'Super black hole! Tap it!',got:'Wow! One hundred stars!',won:n=>`Amazing! Level ${n} complete!`}
 };
 let lang=store.get('leoLang')==='en'?'en':'zh', muted=false;
