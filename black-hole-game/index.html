@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>小Leo黑洞大闯关 · Leo's Black Hole Quest</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#070a26;color:#fff;touch-action:none;
+    font-family:"Yuanti SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  canvas{position:fixed;inset:0;display:block;touch-action:none}
+  .top{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;align-items:center;gap:8px;pointer-events:none;z-index:2}
+  .rb{pointer-events:auto;width:46px;height:46px;flex:none;border-radius:50%;border:3px solid #1d2a44;background:#fff7e6;color:#1d2a44;font-family:inherit;font-weight:900;font-size:20px;line-height:1;
+    display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 0 #1d2a44;cursor:pointer;padding:0}
+  .bar{flex:1;min-width:0;height:38px;border:3px solid #fff7e6;border-radius:30px;background:#0b1030cc;position:relative;overflow:hidden}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,#ffc93c,#ff7a3c,#ff3b8e);transition:width .35s}
+  .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;text-shadow:0 2px 3px #000;white-space:nowrap}
+  .over{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;background:#070a26b8}
+  .over[hidden]{display:none}
+  .over h1{margin:0;font-size:clamp(34px,9vmin,64px);font-weight:900;line-height:1.15;color:#ffd34d;text-shadow:0 5px 0 #d92b3a}
+  .rules{display:flex;gap:12px;justify-content:center}
+  .rules div{background:#fff7e6;color:#1d2a44;border-radius:22px;padding:10px 14px;font-weight:900;font-size:22px;box-shadow:0 5px 0 #2f6bff}
+  .rules span{display:flex;align-items:center;justify-content:center;font-size:46px;height:60px}
+  .mini{width:50px;height:50px;border-radius:50%;background:#05030f;border:6px solid #a35cff;box-shadow:0 0 14px #a35cff}
+  .mini.s{border-color:#ffd34d;box-shadow:0 0 20px #ffd34d}
+  .go{border:5px solid #1d2a44;background:#ffc93c;color:#1d2a44;border-radius:60px;padding:14px 52px;font-family:inherit;font-weight:900;font-size:48px;line-height:1.1;box-shadow:0 9px 0 #d92b3a;cursor:pointer;animation:p 1.3s ease-in-out infinite}
+  @keyframes p{50%{transform:scale(1.08)}}
+  .big{font-size:38px;font-weight:900}
+  @media (max-height:430px){.over{gap:10px}.over h1{font-size:32px}.go{font-size:30px;padding:8px 40px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <a class="rb" href="../" aria-label="Home">🏠</a>
+  <div class="bar"><div class="fill" id="fill"></div><div class="num" id="num"></div></div>
+  <button class="rb" id="mute" aria-label="Sound">🔊</button>
+  <button class="rb" id="lang" aria-label="Language"></button>
+</div>
+<div class="over" id="start">
+  <h1 id="title"></h1>
+  <div class="rules">
+    <div><span>🍎</span>+1 ⭐</div>
+    <div><span><i class="mini"></i></span>+1 ⭐</div>
+    <div><span><i class="mini s"></i></span>+100 ⭐</div>
+  </div>
+  <button class="go" id="play" aria-label="Play">▶</button>
+</div>
+<div class="over" id="win" hidden>
+  <h1 id="winT"></h1>
+  <div class="big" id="winN"></div>
+  <button class="go" id="next" aria-label="Next level">▶</button>
+</div>
+<script>
+const $=id=>document.getElementById(id), TAU=Math.PI*2;
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ===== 好调的数字：速度的单位是「格/秒」 ===== */
+const SPEED={apple:.8, hole:4, superDash:19};
+const STARS={apple:1, hole:1, super:100, eat:1};
+const GOALS=[10,30,120,200,300];           // 每一关要多少颗星；之后每关 +100
+const SKY=[['#2a43b5','#070a26'],['#6a2ba8','#12052b'],['#0f7c8a','#041a26'],['#a8325e','#240618'],['#2f7a3f','#04190f']];
+const FOOD=['🪐','🌙','🚀','🍩','☄️'];
+
+const T={
+  zh:{title:'小Leo黑洞大闯关',lang:'EN',lv:n=>`第${n}关`,win:'过关啦！',voice:'zh-CN',
+    hi:'转方向盘，开黑洞！点苹果和小黑洞，拿星星！',sup:'超能黑洞来啦！快点它！',got:'哇！一百颗星！',won:n=>`太棒了！第${n}关过关！`},
+  en:{title:"Leo's Black Hole Quest",lang:'中',lv:n=>`Level ${n}`,win:'You did it!',voice:'en-US',
+    hi:'Turn the wheel to drive! Tap apples and little black holes to get stars!',sup:'Super black hole! Tap it!',got:'Wow! One hundred stars!',won:n=>`Amazing! Level ${n} complete!`}
+};
+let lang=store.get('leoLang')==='en'?'en':'zh', muted=false;
+
+/* ---------- 声音 ---------- */
+let ac;
+function audio(){ if(!ac){const A=window.AudioContext||window.webkitAudioContext; if(A) ac=new A();} if(ac&&ac.state==='suspended') ac.resume(); }
+function tone(f,d=.15,type='sine',delay=0,to=f,vol=.16){
+  if(muted||!ac) return;
+  const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,to),t+d);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);
+}
+const sfx={
+  star(){tone(880,.1,'triangle');tone(1320,.16,'triangle',.07)},
+  eat(){tone(500,.28,'sine',0,90,.22)},
+  appear(){tone(200,.4,'sawtooth',0,1500,.07)},
+  sup(){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.25,'triangle',i*.07))},
+  win(){[523,523,523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',i*.13))}
+};
+function say(s){
+  if(muted||!window.speechSynthesis) return;
+  speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(s);
+  u.lang=T[lang].voice;u.pitch=1.3;u.rate=.95;speechSynthesis.speak(u);
+}
+
+/* ---------- 画布与布局 ---------- */
+const cv=$('c'),g=cv.getContext('2d');
+let W,H,PW,PH,U,wheel={x:0,y:0,r:80,ang:-Math.PI/2,held:null,drive:0}, bg=[];
+function layout(){
+  const d=Math.min(2,window.devicePixelRatio||1), ow=PW, oh=PH;
+  W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(d,0,0,d,0,0);
+  if(W>H){ wheel.r=clamp(Math.min(H*.25,W*.12),56,120); PW=W-wheel.r*2-40; PH=H; wheel.x=W-wheel.r-20; wheel.y=H-wheel.r-28; }
+  else { wheel.r=clamp(Math.min(W*.22,H*.12),60,120); PW=W; PH=H-wheel.r*2-40; wheel.x=W/2; wheel.y=H-wheel.r-22; }
+  U=clamp(Math.min(PW,PH)/8.5,36,78);
+  bg=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*H,r:rnd(.6,2.2),p:rnd(0,6)}));
+  if(ow) [me,...items].forEach(o=>{o.x*=PW/ow;o.y*=PH/oh;});
+}
+
+/* ---------- 游戏状态 ---------- */
+let running=false,level=1,stars=0,total=+store.get('leoHoleStars')||0,time=0,superIn=10,shake=0,flash=0;
+let items=[],fx=[];
+const me={x:0,y:0,size:1,kick:null,spin:0,gulp:0};
+const goal=()=>GOALS[level-1]||GOALS[GOALS.length-1]+(level-GOALS.length)*100;
+const TOP=72;
+
+function spawn(kind){
+  const o={kind,age:0,rot:rnd(0,6),x:rnd(U,PW-U),y:rnd(TOP+U,PH-U),r:U*.55};
+  // 不要直接出现在玩家的黑洞上
+  for(let i=0;i<12&&Math.hypot(o.x-me.x,o.y-me.y)<U*2.6;i++){o.x=rnd(U,PW-U);o.y=rnd(TOP+U,PH-U);}
+  const a=rnd(0,TAU), v=(kind==='apple'?SPEED.apple:kind==='hole'?SPEED.hole:rnd(.4,.9))*U;
+  o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v;
+  if(kind==='food') o.icon=pick(FOOD);
+  if(kind==='earth') o.r=U*.7;
+  if(kind==='super'){o.r=U*.75;o.mode='rest';o.t=.5;o.trail=[];o.life=8;}
+  items.push(o); return o;
+}
+function refill(){
+  const n=k=>items.filter(o=>o.kind===k).length, more=Math.min(2,(level-1)/2|0);
+  if(n('apple')<3) spawn('apple');
+  if(n('hole')<2+more) spawn('hole');
+  if(n('earth')<1+(level>3)) spawn('earth');
+  if(n('human')<1+(level>2)) spawn('human');
+  if(n('food')<2) spawn('food');
+}
+function startLevel(){
+  stars=0;items=[];fx=[];me.x=PW/2;me.y=(PH+TOP)/2;me.size=1;me.kick=null;superIn=10;
+  for(let i=0;i<5;i++) refill();
+  running=true;hud();
+}
+function hud(){
+  $('fill').style.width=Math.min(100,stars/goal()*100)+'%';
+  $('num').textContent=`${T[lang].lv(level)}  ⭐ ${stars}/${goal()}`;
+}
+function addStars(n,x,y){
+  stars+=n;total+=n;store.set('leoHoleStars',total);
+  fx.push({t:0,d:1.1,txt:`+${n}⭐`,x,y,s:n>1?U*1.3:U*.62});
+  burst(x,y,n>1?60:12);hud();
+  if(stars>=goal()) win();
+}
+function burst(x,y,n){ for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(1,n>30?9:4)*U;fx.push({t:0,d:rnd(.5,1.1),x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:pick(['#ffd34d','#ff5c8a','#6fd3ff','#b48cff','#8dff9a']),s:rnd(3,8)});} }
+let party=0;
+function win(){
+  running=false;party=1;sfx.win();say(T[lang].won(level));
+  setTimeout(()=>{$('winT').textContent=`🎉 ${T[lang].win}`;$('winN').textContent=`⭐ ${total}`;$('win').hidden=false;},1300);
+}
+
+/* 吸到东西：地球→往下，人→斜着，其他→往旁边 */
+function eat(o){
+  sfx.eat();me.gulp=1;me.size=Math.min(1.6,me.size+.03);
+  let dx=0,dy=0;
+  const side=me.x>PW/2?-1:1;
+  if(o.kind==='earth') dy=1;
+  else if(o.kind==='human'){dx=side*.75;dy=me.y>(PH+TOP)/2?-.75:.75;}
+  else dx=side;
+  me.kick={dx,dy,t:0};
+  fx.push({t:0,d:.9,arrow:Math.atan2(dy,dx),x:me.x,y:me.y,s:U});
+  addStars(STARS.eat,me.x,me.y-U);
+}
+
+function update(dt){
+  time+=dt;me.spin+=dt*2.5;me.gulp=Math.max(0,me.gulp-dt*3);shake=Math.max(0,shake-dt*2);flash=Math.max(0,flash-dt*2.5);
+  fx=fx.filter(f=>(f.t+=dt)<f.d);
+  for(const f of fx) if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.97;f.vy=f.vy*.97+60*dt;}
+  if(party&&!running&&Math.random()<dt*4){burst(rnd(0,W),rnd(60,H*.7),34);tone(rnd(300,700),.25,'sine',0,120,.05);}
+  if(!running) return;
+
+  // 方向盘 / 键盘
+  const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  if(kx||ky) wheel.ang=Math.atan2(ky,kx);
+  const on=wheel.held!==null||kx||ky;
+  wheel.drive+=((on?1:0)-wheel.drive)*Math.min(1,dt*7);
+  let vx=Math.cos(wheel.ang)*wheel.drive*U*4.2, vy=Math.sin(wheel.ang)*wheel.drive*U*4.2;
+  if(me.kick){const k=me.kick;k.t+=dt;vx+=k.dx*U*5;vy+=k.dy*U*5;if(k.t>.45) me.kick=null;}
+  me.x+=vx*dt;me.y+=vy*dt;
+  // 从一边出去，会从另一边回来
+  if(me.x<-U*.3) me.x=PW+U*.2; else if(me.x>PW+U*.3) me.x=-U*.2;
+  if(me.y<TOP-U*.3) me.y=PH+U*.2; else if(me.y>PH+U*.3) me.y=TOP-U*.2;
+
+  superIn-=dt;
+  if(superIn<=0&&!items.some(o=>o.kind==='super')){spawn('super');sfx.appear();say(T[lang].sup);superIn=20;}
+
+  const R=U*me.size;
+  for(const o of [...items]){
+    if(!running) break;
+    o.age+=dt;o.rot+=dt*(o.kind==='hole'?5:.6);
+    if(o.kind==='super'){ moveSuper(o,dt); continue; }
+    const dx=me.x-o.x,dy=me.y-o.y,d=Math.hypot(dx,dy)||1;
+    if(o.kind!=='hole'&&d<R*1.9){                       // 被吸过来，转着圈掉进去
+      o.suck=true;const p=U*(5+4*(1-d/(R*1.9)));
+      o.x+=(dx/d*p-dy/d*p*.5)*dt;o.y+=(dy/d*p+dx/d*p*.5)*dt;o.rot+=dt*8;
+      if(d<R*.5){items.splice(items.indexOf(o),1);eat(o);}
+      continue;
+    }
+    o.suck=false;o.x+=o.vx*dt;o.y+=o.vy*dt;bounce(o);
+    if(o.kind==='hole'&&Math.random()<dt*.9){const a=rnd(0,TAU),v=SPEED.hole*U;o.vx=Math.cos(a)*v;o.vy=Math.sin(a)*v;} // 跳来跳去
+  }
+  if(running&&Math.random()<dt*1.6) refill();
+}
+function bounce(o){
+  if(o.x<o.r){o.x=o.r;o.vx=Math.abs(o.vx);} if(o.x>PW-o.r){o.x=PW-o.r;o.vx=-Math.abs(o.vx);}
+  if(o.y<TOP+o.r){o.y=TOP+o.r;o.vy=Math.abs(o.vy);} if(o.y>PH-o.r){o.y=PH-o.r;o.vy=-Math.abs(o.vy);}
+}
+/* 超能黑洞：像闪电一样冲，停一小下，再冲 */
+function moveSuper(o,dt){
+  o.life-=dt;o.t-=dt;o.rot+=dt*9;
+  if(o.mode==='dash'){o.x+=o.vx*dt;o.y+=o.vy*dt;bounce(o);}
+  if(o.t<=0){
+    if(o.mode==='rest'){const a=rnd(0,TAU);o.vx=Math.cos(a)*SPEED.superDash*U;o.vy=Math.sin(a)*SPEED.superDash*U;o.mode='dash';o.t=rnd(.15,.3);}
+    else{o.mode='rest';o.t=rnd(.35,.6);}
+  }
+  o.trail.push({x:o.x,y:o.y});if(o.trail.length>12) o.trail.shift();
+  if(o.life<=0) items.splice(items.indexOf(o),1);
+}
+
+/* ---------- 手指 ---------- */
+const keys={};
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){keys[e.key]=true;e.preventDefault();}});
+addEventListener('keyup',e=>{delete keys[e.key];});
+addEventListener('blur',()=>{for(const k in keys) delete keys[k];wheel.held=null;});
+const aim=e=>{const dx=e.clientX-wheel.x,dy=e.clientY-wheel.y;if(Math.hypot(dx,dy)>wheel.r*.12) wheel.ang=Math.atan2(dy,dx);};
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();audio();if(!running) return;
+  if(wheel.held===null&&Math.hypot(e.clientX-wheel.x,e.clientY-wheel.y)<wheel.r*1.25){
+    wheel.held=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){ } aim(e);return;
+  }
+  tap(e.clientX,e.clientY);
+});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===wheel.held) aim(e);});
+const letGo=e=>{if(e.pointerId===wheel.held) wheel.held=null;};
+cv.addEventListener('pointerup',letGo);cv.addEventListener('pointercancel',letGo);
+function tap(x,y){
+  const near=(k,slack)=>items.filter(o=>k.includes(o.kind)).map(o=>({o,d:Math.hypot(o.x-x,o.y-y)-o.r})).filter(h=>h.d<slack).sort((a,b)=>a.d-b.d)[0];
+  const hit=near(['super'],U*.8)||near(['hole','apple'],U*.5);          // 小手指点得差一点也算中
+  if(!hit){fx.push({t:0,d:.35,ring:1,x,y,s:U*.5});return;}
+  const o=hit.o;items.splice(items.indexOf(o),1);
+  if(o.kind==='super'){sfx.sup();say(T[lang].got);shake=1;flash=1;}else sfx.star();
+  addStars(STARS[o.kind],o.x,o.y);
+}
+
+/* ---------- 画画 ---------- */
+const face=new Image();face.src='../toilet-game/leo.webp';
+function emoji(s,x,y,size,rot=0){g.save();g.translate(x,y);g.rotate(rot);g.font=`${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(s,0,0);g.restore();}
+function drawHole(x,y,r,spin,colors,eyes){
+  g.save();g.translate(x,y);
+  const gl=g.createRadialGradient(0,0,r*.5,0,0,r*1.7);gl.addColorStop(0,colors[0]+'cc');gl.addColorStop(1,colors[0]+'00');
+  g.fillStyle=gl;g.beginPath();g.arc(0,0,r*1.7,0,TAU);g.fill();
+  g.save();g.rotate(spin);g.lineCap='round';
+  for(let i=0;i<6;i++){g.rotate(TAU/6);g.strokeStyle=colors[i%colors.length];g.lineWidth=r*.17;g.beginPath();g.arc(0,0,r*(.9+i%2*.17),0,.85);g.stroke();}
+  g.restore();
+  g.fillStyle='#05030f';g.beginPath();g.arc(0,0,r*.8,0,TAU);g.fill();
+  if(eyes){
+    const lx=Math.cos(wheel.ang)*r*.07,ly=Math.sin(wheel.ang)*r*.07;
+    for(const s of [-1,1]){g.fillStyle='#fff';g.beginPath();g.arc(s*r*.28,-r*.18,r*.19,0,TAU);g.fill();g.fillStyle='#1d2a44';g.beginPath();g.arc(s*r*.28+lx,-r*.18+ly,r*.1,0,TAU);g.fill();}
+    g.fillStyle='#ff5c8a';g.beginPath();
+    if(me.gulp>0) g.arc(0,r*.3,r*(.12+.2*me.gulp),0,TAU); else g.arc(0,r*.2,r*.24,0,Math.PI);
+    g.fill();
+  }
+  g.restore();
+}
+function arrowShape(len){g.beginPath();g.moveTo(len,0);g.lineTo(len*.35,-len*.5);g.lineTo(len*.35,-len*.2);g.lineTo(-len*.5,-len*.2);g.lineTo(-len*.5,len*.2);g.lineTo(len*.35,len*.2);g.lineTo(len*.35,len*.5);g.closePath();}
+function bolt(a,b){
+  g.beginPath();g.moveTo(a.x,a.y);const n=5;
+  for(let i=1;i<n;i++) g.lineTo(a.x+(b.x-a.x)*i/n+rnd(-1,1)*U*.25,a.y+(b.y-a.y)*i/n+rnd(-1,1)*U*.25);
+  g.lineTo(b.x,b.y);g.stroke();
+}
+function drawWheel(){
+  const r=wheel.r;g.save();g.translate(wheel.x,wheel.y);
+  g.fillStyle='#ffffff14';g.beginPath();g.arc(0,0,r*1.12,0,TAU);g.fill();
+  g.rotate(wheel.ang+Math.PI/2);
+  g.strokeStyle='#1d2a44';g.lineWidth=r*.3;g.beginPath();g.arc(0,0,r*.84,0,TAU);g.stroke();
+  g.strokeStyle=wheel.held!==null?'#ffd34d':'#ff3b4e';g.lineWidth=r*.2;g.beginPath();g.arc(0,0,r*.84,0,TAU);g.stroke();
+  g.strokeStyle='#fff7e6';g.lineWidth=r*.14;g.beginPath();g.moveTo(-r*.74,0);g.lineTo(r*.74,0);g.moveTo(0,0);g.lineTo(0,r*.74);g.stroke();
+  g.save();g.translate(0,-r*.8);g.rotate(-Math.PI/2);arrowShape(r*.36);g.fillStyle='#fff';g.strokeStyle='#1d2a44';g.lineWidth=4;g.lineJoin='round';g.stroke();g.fill();g.restore();
+  g.restore();
+  // 中间是小Leo，头永远是正的
+  const fr=r*.4;g.save();g.translate(wheel.x,wheel.y);g.beginPath();g.arc(0,0,fr,0,TAU);g.fillStyle='#f3d2b3';g.fill();
+  g.save();g.clip();
+  if(face.complete&&face.naturalWidth){const w=face.naturalWidth,h=face.naturalHeight;g.drawImage(face,w*.1,h*.137,w*.73,h*.657,-fr,-fr,fr*2,fr*2);}
+  g.restore();g.strokeStyle='#1d2a44';g.lineWidth=4;g.stroke();g.restore();
+}
+function draw(){
+  const s=SKY[(level-1)%SKY.length],gr=g.createRadialGradient(W*.3,H*.15,0,W*.3,H*.15,Math.max(W,H));
+  gr.addColorStop(0,s[0]);gr.addColorStop(1,s[1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='#fff';for(const b of bg){g.globalAlpha=.35+.35*Math.sin(time*2+b.p);g.beginPath();g.arc(b.x,b.y,b.r,0,TAU);g.fill();}g.globalAlpha=1;
+  g.save();if(shake) g.translate(rnd(-9,9)*shake,rnd(-9,9)*shake);
+  g.save();g.beginPath();g.rect(0,0,PW,PH);g.clip();
+  drawHole(me.x,me.y,U*me.size*(1+me.gulp*.15),me.spin,['#ff9d3c','#ff3b8e','#ffd34d'],true);
+  for(const o of items){
+    const pop=Math.min(1,o.age*4),shrink=o.suck?clamp(Math.hypot(o.x-me.x,o.y-me.y)/(U*me.size*1.9),.25,1):1,k=pop*shrink;
+    if(o.kind==='apple') emoji('🍎',o.x,o.y,o.r*1.9*k,Math.sin(o.age*2)*.2+(o.suck?o.rot:0));
+    else if(o.kind==='earth') emoji('🌍',o.x,o.y,o.r*1.9*k,o.suck?o.rot:0);
+    else if(o.kind==='human') emoji('🧑‍🚀',o.x,o.y,o.r*2.1*k,o.suck?o.rot:Math.sin(o.age)*.3);
+    else if(o.kind==='food') emoji(o.icon,o.x,o.y,o.r*1.8*k,o.suck?o.rot:0);
+    else if(o.kind==='hole') drawHole(o.x,o.y,o.r*k,o.rot,['#a35cff','#6fd3ff']);
+    else{
+      g.lineCap='round';g.lineJoin='round';
+      for(let i=3;i<o.trail.length;i+=3){g.strokeStyle='#ffd34d';g.globalAlpha=i/12;g.lineWidth=U*.16;bolt(o.trail[i-3],o.trail[i]);}
+      g.globalAlpha=1;drawHole(o.x,o.y,o.r*k*(1+.1*Math.sin(time*18)),o.rot,['#ffd34d','#ffffff','#ffb300']);emoji('⚡',o.x,o.y,o.r*k);
+    }
+  }
+  g.restore();
+  for(const f of fx){
+    const p=f.t/f.d;g.globalAlpha=1-p*p;
+    if(f.txt){g.font=`900 ${f.s}px "Yuanti SC","PingFang SC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=f.s*.18;g.lineJoin='round';g.strokeStyle='#1d2a44';g.fillStyle='#ffd34d';
+      const hw=g.measureText(f.txt).width/2+6,tx=clamp(f.x,hw,Math.max(hw,W-hw)),ty=Math.max(TOP+f.s,f.y)-p*U;g.strokeText(f.txt,tx,ty);g.fillText(f.txt,tx,ty);}
+    else if(f.arrow!==undefined){g.save();g.translate(f.x+Math.cos(f.arrow)*U*(1.6+p),f.y+Math.sin(f.arrow)*U*(1.6+p));g.rotate(f.arrow);arrowShape(f.s*.8);g.fillStyle='#8dff9a';g.strokeStyle='#1d2a44';g.lineWidth=6;g.lineJoin='round';g.stroke();g.fill();g.restore();}
+    else if(f.ring){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(f.x,f.y,f.s*(.3+p),0,TAU);g.stroke();}
+    else{g.fillStyle=f.c;g.beginPath();g.arc(f.x,f.y,f.s*(1-p*.6),0,TAU);g.fill();}
+  }
+  g.globalAlpha=1;drawWheel();g.restore();
+  if(flash){g.fillStyle=`rgba(255,240,170,${flash*.45})`;g.fillRect(0,0,W,H);}
+}
+
+/* ---------- 按钮 ---------- */
+function texts(){document.documentElement.lang=lang;$('title').textContent=T[lang].title;$('lang').textContent=T[lang].lang;$('winT').textContent=`🎉 ${T[lang].win}`;hud();}
+$('lang').onclick=()=>{lang=lang==='zh'?'en':'zh';store.set('leoLang',lang);texts();};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(muted&&window.speechSynthesis) speechSynthesis.cancel();};
+$('play').onclick=()=>{audio();$('start').hidden=true;say(T[lang].hi);startLevel();};
+$('next').onclick=()=>{audio();$('win').hidden=true;party=0;level++;startLevel();};
+addEventListener('resize',layout);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+layout();me.x=PW/2;me.y=PH*.82;texts();
+let last=performance.now();
+requestAnimationFrame(function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;update(dt);draw();requestAnimationFrame(loop);});
+</script>
+</body>
+</html>
