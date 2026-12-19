@@ -60,7 +60,10 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 /* ===== 好调的数字：速度的单位是「格/秒」 ===== */
 const SPEED={apple:.8, hole:4, superDash:19};
 const STARS={apple:1, hole:1, super:100, eat:1};
-const GOALS=[10,30,120,200,300];           // 每一关要多少颗星；之后每关 +100
+const GOALS=[30,120,300,500,800];          // 每一关要多少颗星；之后每关 +300
+const COUNT={apple:5, hole:5, earth:1, human:1, food:3};   // 屏幕上同时有几个
+const SUPER={first:4, every:8, max:2};     // 超能黑洞：几秒后第一次来、隔几秒再来、最多几个
+const BOLT=[2.5,5];                        // 天上每隔几秒打一次闪电
 const SKY=[['#2a43b5','#070a26'],['#6a2ba8','#12052b'],['#0f7c8a','#041a26'],['#a8325e','#240618'],['#2f7a3f','#04190f']];
 const FOOD=['🪐','🌙','🚀','🍩','☄️'];
 
@@ -86,6 +89,7 @@ const sfx={
   star(){tone(880,.1,'triangle');tone(1320,.16,'triangle',.07)},
   eat(){tone(500,.28,'sine',0,90,.22)},
   appear(){tone(200,.4,'sawtooth',0,1500,.07)},
+  thunder(){tone(1800,.12,'sawtooth',0,200,.05);tone(110,.6,'triangle',.08,35,.2)},
   sup(){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.25,'triangle',i*.07))},
   win(){[523,523,523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',i*.13))}
 };
@@ -109,10 +113,10 @@ function layout(){
 }
 
 /* ---------- 游戏状态 ---------- */
-let running=false,level=1,stars=0,total=+store.get('leoHoleStars')||0,time=0,superIn=10,shake=0,flash=0;
+let running=false,level=1,stars=0,total=+store.get('leoHoleStars')||0,time=0,superIn=SUPER.first,boltIn=2,told=false,shake=0,flash=0;
 let items=[],fx=[];
 const me={x:0,y:0,size:1,kick:null,spin:0,gulp:0};
-const goal=()=>GOALS[level-1]||GOALS[GOALS.length-1]+(level-GOALS.length)*100;
+const goal=()=>GOALS[level-1]||GOALS[GOALS.length-1]+(level-GOALS.length)*300;
 const TOP=72;
 
 function spawn(kind){
@@ -128,15 +132,15 @@ function spawn(kind){
 }
 function refill(){
   const n=k=>items.filter(o=>o.kind===k).length, more=Math.min(2,(level-1)/2|0);
-  if(n('apple')<3) spawn('apple');
-  if(n('hole')<2+more) spawn('hole');
-  if(n('earth')<1+(level>3)) spawn('earth');
-  if(n('human')<1+(level>2)) spawn('human');
-  if(n('food')<2) spawn('food');
+  if(n('apple')<COUNT.apple) spawn('apple');
+  if(n('hole')<COUNT.hole+more) spawn('hole');
+  if(n('earth')<COUNT.earth+(level>3)) spawn('earth');
+  if(n('human')<COUNT.human+(level>2)) spawn('human');
+  if(n('food')<COUNT.food) spawn('food');
 }
 function startLevel(){
-  stars=0;items=[];fx=[];me.x=PW/2;me.y=(PH+TOP)/2;me.size=1;me.kick=null;superIn=10;
-  for(let i=0;i<5;i++) refill();
+  stars=0;items=[];fx=[];me.x=PW/2;me.y=(PH+TOP)/2;me.size=1;me.kick=null;superIn=SUPER.first;boltIn=2;told=false;
+  for(let i=0;i<7;i++) refill();
   running=true;hud();
 }
 function hud(){
@@ -150,6 +154,8 @@ function addStars(n,x,y){
   if(stars>=goal()) win();
 }
 function burst(x,y,n){ for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(1,n>30?9:4)*U;fx.push({t:0,d:rnd(.5,1.1),x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:pick(['#ffd34d','#ff5c8a','#6fd3ff','#b48cff','#8dff9a']),s:rnd(3,8)});} }
+/* 闪电从天上劈下来（只是好看，不会受伤） */
+function lightning(x,y){fx.push({t:0,d:.45,zap:1,x,y,x0:x+rnd(-2,2)*U});sfx.thunder();}
 let party=0;
 function win(){
   running=false;party=1;sfx.win();say(T[lang].won(level));
@@ -189,7 +195,11 @@ function update(dt){
   if(me.y<TOP-U*.3) me.y=PH+U*.2; else if(me.y>PH+U*.3) me.y=TOP-U*.2;
 
   superIn-=dt;
-  if(superIn<=0&&!items.some(o=>o.kind==='super')){spawn('super');sfx.appear();say(T[lang].sup);superIn=20;}
+  if(superIn<=0){
+    superIn=SUPER.every;
+    if(items.filter(o=>o.kind==='super').length<SUPER.max){const o=spawn('super');lightning(o.x,o.y);sfx.appear();if(!told){told=true;say(T[lang].sup);}}
+  }
+  boltIn-=dt;if(boltIn<=0){boltIn=rnd(...BOLT);lightning(rnd(U,PW-U),rnd(PH*.35,PH*.8));}
 
   const R=U*me.size;
   for(const o of [...items]){
@@ -245,7 +255,7 @@ function tap(x,y){
   const hit=near(['super'],U*.8)||near(['hole','apple'],U*.5);          // 小手指点得差一点也算中
   if(!hit){fx.push({t:0,d:.35,ring:1,x,y,s:U*.5});return;}
   const o=hit.o;items.splice(items.indexOf(o),1);
-  if(o.kind==='super'){sfx.sup();say(T[lang].got);shake=1;flash=1;}else sfx.star();
+  if(o.kind==='super'){sfx.sup();say(T[lang].got);shake=1;flash=1;for(let i=0;i<3;i++) lightning(o.x,o.y);}else sfx.star();
   addStars(STARS[o.kind],o.x,o.y);
 }
 
@@ -316,6 +326,8 @@ function draw(){
     if(f.txt){g.font=`900 ${f.s}px "Yuanti SC","PingFang SC",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=f.s*.18;g.lineJoin='round';g.strokeStyle='#1d2a44';g.fillStyle='#ffd34d';
       const hw=g.measureText(f.txt).width/2+6,tx=clamp(f.x,hw,Math.max(hw,W-hw)),ty=Math.max(TOP+f.s,f.y)-p*U;g.strokeText(f.txt,tx,ty);g.fillText(f.txt,tx,ty);}
     else if(f.arrow!==undefined){g.save();g.translate(f.x+Math.cos(f.arrow)*U*(1.6+p),f.y+Math.sin(f.arrow)*U*(1.6+p));g.rotate(f.arrow);arrowShape(f.s*.8);g.fillStyle='#8dff9a';g.strokeStyle='#1d2a44';g.lineWidth=6;g.lineJoin='round';g.stroke();g.fill();g.restore();}
+    else if(f.zap){g.lineCap='round';g.lineJoin='round';const a={x:f.x0,y:0},m={x:(f.x0+f.x)/2+U*.5,y:f.y*.5},b={x:f.x,y:f.y};
+      for(const [c,w] of [['#ffd34d',.2],['#ffffff',.08]]){g.strokeStyle=c;g.lineWidth=U*w;bolt(a,m);bolt(m,b);}}
     else if(f.ring){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(f.x,f.y,f.s*(.3+p),0,TAU);g.stroke();}
     else{g.fillStyle=f.c;g.beginPath();g.arc(f.x,f.y,f.s*(1-p*.6),0,TAU);g.fill();}
   }
