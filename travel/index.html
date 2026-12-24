@@ -35,6 +35,18 @@
   .wheel{transform-box:fill-box;transform-origin:center}
   @keyframes fire{to{transform:scaleX(1.5)}}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .mode{display:flex;width:max-content;margin:0 auto 12px;border:3px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden;box-shadow:0 3px 0 var(--ink)}
+  .mode[hidden]{display:none}
+  .mode button{border:0;background:none;color:var(--ink);padding:8px 20px;font-size:17px;font-weight:900;font-family:inherit;cursor:pointer}
+  .mode button[aria-pressed=true]{background:#ffc93c}
+  /* 3D map (map3d.js): the flat map is the other choice, and the fallback */
+  .map.is3d{aspect-ratio:400/500;background:linear-gradient(#8fd8ff,#e2f6ff);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .map.is3d:active{cursor:grabbing}
+  .map .gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .map:not(.is3d) .gl{display:none}
+  .is3d>svg,.is3d .car,.is3d .flag svg{visibility:hidden}
+  .is3d .flag{left:0!important;top:0!important;will-change:transform}
+  .is3d .flag b{top:45px;font-size:11px;background:#ffffffe8}
   .ctl{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
   .go{border:4px solid var(--ink);background:#ffc93c;color:var(--ink);border-radius:99px;padding:12px 28px;font-size:22px;font-weight:900;font-family:inherit;cursor:pointer;box-shadow:0 6px 0 var(--ink)}
   .go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
@@ -62,13 +74,14 @@
   <div class="bar"><a href="../" id="home"></a><button id="langBtn"></button></div>
   <h1 id="title"></h1>
   <p class="sub" id="sub"></p>
+  <div class="mode" id="mode" hidden><button data-mode="2d"></button><button data-mode="3d"></button></div>
   <div class="map" id="map">
     <svg viewBox="0 0 400 560" aria-hidden="true">
       <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M330 60q8-8 16 0t16 0M335 400q8-8 16 0t16 0M250 440q8-8 16 0t16 0M345 290q8-8 16 0t16 0M255 525q8-8 16 0t16 0"/></g>
       <g stroke="#1d2a44" stroke-width="4" stroke-linejoin="round">
-        <path fill="#a8df8e" d="M-6-6H165C178 22 190 40 215 38 250 32 285 46 288 70 288 92 252 92 226 100 200 108 192 124 210 142 238 156 278 160 296 188 330 214 344 246 326 266 300 282 262 270 236 284 224 298 250 316 246 344 240 384 216 400 212 432 210 470 218 500 196 522 160 542 90 530-6 566Z"/>
-        <path fill="#c5ec9f" d="M284 322C290 304 330 304 342 322 350 340 330 352 310 350 292 350 280 340 284 322Z"/>
-        <path fill="#ffd9a0" d="M318 192C312 172 326 158 346 154 366 146 372 118 384 92 396 78 412 84 410 104L408 190C380 200 340 212 318 192Z"/>
+        <path data-land fill="#a8df8e" d="M-6-6H165C178 22 190 40 215 38 250 32 285 46 288 70 288 92 252 92 226 100 200 108 192 124 210 142 238 156 278 160 296 188 330 214 344 246 326 266 300 282 262 270 236 284 224 298 250 316 246 344 240 384 216 400 212 432 210 470 218 500 196 522 160 542 90 530-6 566Z"/>
+        <path data-land fill="#c5ec9f" d="M284 322C290 304 330 304 342 322 350 340 330 352 310 350 292 350 280 340 284 322Z"/>
+        <path data-land fill="#ffd9a0" d="M318 192C312 172 326 158 346 154 366 146 372 118 384 92 396 78 412 84 410 104L408 190C380 200 340 212 318 192Z"/>
       </g>
       <g font-size="22" text-anchor="middle"><text x="55" y="70">⛰️</text><text x="105" y="120">🐼</text><text x="45" y="170">🌳</text><text x="40" y="420">🎋</text><text x="175" y="375">🌳</text><text x="355" y="450">🐳</text><text x="290" y="130">⛵</text><text x="300" y="490">🐙</text><text x="390" y="184" font-size="18">🌸</text><text x="140" y="45" font-size="18">☁️</text></g>
       <g id="trails"></g>
@@ -106,12 +119,12 @@
 const PHOTO_DIR='';
 const PHOTOS=STOPS.flatMap(s=>s.photos.map(([src,tag,date,pos])=>({src,tags:[tag],pos,date:date||s.dates[0],zh:s.zh[0],en:s.en[0],stop:s.id})));
 const T={
-  zh:{home:'🏠 回乐园',lang:'EN',title:'🗺️ 小Leo的小地图',sub:'开着时空旅行小车，把小旗一面一面点亮！',go:'🚀 出发！',next:'🚀 下一站',done:'🎉 全部点亮啦',again:'🔄 从头再玩',shut:'看地图',close:'关闭',note:'卡通小地图，位置和大小不是按真实比例画的',flag:'🚩'},
-  en:{home:'🏠 Home',lang:'中文',title:"🗺️ Leo's Little Map",sub:'Drive the Time Traveler car and light up every flag!',go:'🚀 Go!',next:'🚀 Next stop',done:'🎉 All lit up!',again:'🔄 Start over',shut:'Back to map',close:'Close',note:'A cartoon map, not drawn to scale',flag:'🚩'}
+  zh:{home:'🏠 回乐园',lang:'EN',title:'🗺️ 小Leo的小地图',sub:'开着时空旅行小车，把小旗一面一面点亮！',go:'🚀 出发！',next:'🚀 下一站',done:'🎉 全部点亮啦',again:'🔄 从头再玩',shut:'看地图',close:'关闭',m2:'🗺️ 平面 2D',m3:'🧊 立体 3D',note:'卡通地图，不按真实比例',turn:'左右拖动可以转一转地图 · ',flag:'🚩'},
+  en:{home:'🏠 Home',lang:'中文',title:"🗺️ Leo's Little Map",sub:'Drive the Time Traveler car and light up every flag!',go:'🚀 Go!',next:'🚀 Next stop',done:'🎉 All lit up!',again:'🔄 Start over',shut:'Back to map',close:'Close',m2:'🗺️ Flat 2D',m3:'🧊 3D',note:'A cartoon map, not to scale',turn:'Drag sideways to turn the map · ',flag:'🚩'}
 };
 const COLORS=['#ff5a68','#ffc93c','#4f8cff','#3fbf74','#b06bff'];
 const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let lang=localStorage.getItem('leoLang')||'zh',lit=new Set(),at=null,moving=false,open=null;
+let lang=localStorage.getItem('leoLang')||'zh',lit=new Set(),at=null,moving=false,open=null,trip=null; // trip: the drive in progress, read by map3d.js
 try{lit=new Set(JSON.parse(localStorage.getItem('leoFlags')||'[]').filter(id=>STOPS.some(s=>s.id===id)))}catch(e){}
 const HOME={x:120,y:425}; // where the car waits before the first trip
 let pos={...HOME},face=1;
@@ -120,7 +133,9 @@ function place(x,y){pos={x,y};$('car').style.transform=`translate(${x/400*$('map
 function curve(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y);return {x:(a.x+b.x)/2,y:Math.max(30,(a.y+b.y)/2-d*.3)}}
 function render(){
   const t=T[lang],n=nextStop();document.documentElement.lang=lang;
-  for(const [id,k] of [['home','home'],['langBtn','lang'],['title','title'],['sub','sub'],['again','again'],['note','note'],['close','close'],['cClose','shut']])$(id).textContent=t[k];
+  for(const [id,k] of [['home','home'],['langBtn','lang'],['title','title'],['sub','sub'],['again','again'],['close','close'],['cClose','shut']])$(id).textContent=t[k];
+  const is3d=$('map').classList.contains('is3d');$('note').textContent=(is3d?t.turn:'')+t.note;
+  for(const b of $('mode').children){b.textContent=b.dataset.mode==='3d'?t.m3:t.m2;b.setAttribute('aria-pressed',(b.dataset.mode==='3d')===is3d)}
   $('count').textContent=`${t.flag} ${lit.size} / ${STOPS.length}`;
   $('go').textContent=n?(lit.size?t.next:t.go):t.done;$('go').disabled=moving||!n;$('again').hidden=!lit.size;$('again').disabled=moving;
   $('flags').innerHTML=STOPS.map((s,i)=>`<button class="flag${lit.has(s.id)?' on':''}${n===s&&!moving?' next':''}" data-id="${s.id}" style="left:${s.x/4}%;top:${s.y/5.6}%;--c:${COLORS[i%5]}" aria-label="${s[lang][0]}"><svg viewBox="0 0 48 48"><path d="M10 4V44" stroke="#1d2a44" stroke-width="4" stroke-linecap="round"/><path class="cloth" d="M12 5H44L38 16 44 28H12Z" stroke="#1d2a44" stroke-width="3" stroke-linejoin="round"/><text x="26" y="23">${lit.has(s.id)?s.icon:'?'}</text></svg><b>${s.short[lang]}</b></button>`).join('');
@@ -141,12 +156,12 @@ function drive(s){
   const a={...pos},c=curve(a,s),ms=calm?0:Math.min(2200,900+Math.hypot(s.x-a.x,s.y-a.y)*4),t0=performance.now();
   if(s.x!==a.x)face=s.x>a.x?1:-1;
   $('car').classList.add('go');
-  const end=()=>{place(s.x,s.y);$('car').classList.remove('go');moving=false;at=s.id;
+  const end=()=>{trip=null;place(s.x,s.y);$('car').classList.remove('go');moving=false;at=s.id;
     const first=!lit.has(s.id);lit.add(s.id);localStorage.setItem('leoFlags',JSON.stringify([...lit]));render();
     if(first&&!nextStop())party();
     setTimeout(()=>show(s),calm?0:600)};
   if(!ms)return end();
-  (function step(now){const k=Math.max(0,Math.min(1,(now-t0)/ms)),e=k<.5?2*k*k:1-(2-2*k)**2/2,q=1-e;
+  (function step(now){const k=Math.max(0,Math.min(1,(now-t0)/ms)),e=k<.5?2*k*k:1-(2-2*k)**2/2,q=1-e;trip={a,s,e};
     place(q*q*a.x+2*q*e*c.x+e*e*s.x,q*q*a.y+2*q*e*c.y+e*e*s.y);k<1?requestAnimationFrame(step):end()})(t0);
 }
 function party(){for(let i=0;i<36;i++){const d=document.createElement('div');d.className='conf';d.textContent=['🎉','⭐','🚩','🎈','💛'][i%5];d.style.left=Math.random()*100+'vw';d.style.animationDelay=Math.random()*1.2+'s';document.body.append(d);setTimeout(()=>d.remove(),4600)}}
@@ -161,9 +176,12 @@ $('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('leoLa
 addEventListener('resize',()=>place(pos.x,pos.y));
 </script>
 <script src="../photos/frames.js"></script>
+<script src="three.min.js"></script>
 <script>
 {const last=[...lit].pop(),s=STOPS.find(x=>x.id===last);if(s){pos={x:s.x,y:s.y};at=s.id}}
 render();place(pos.x,pos.y);
 </script>
+<script src="leo-face.js"></script>
+<script src="map3d.js"></script>
 </body>
 </html>

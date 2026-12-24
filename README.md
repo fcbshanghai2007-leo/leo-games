@@ -15,7 +15,7 @@
 ## 添加成长瞬间和照片 / Adding moments and photos
 - 照片：压缩后放进 `photos/`，在 `photos/photos.js` 里加一条（年月 + 分类标签），照片墙和时间轴都会出现；小Leo自己拍的写 `by:'leo'`。
 - 故事：在 `growth/index.html` 的 `MOMENTS` 里加一条，会显示在对应月份。
-- 旅行：在 `travel/stops.js` 里加一站（城市、年月、一到两张照片、小旗在地图上的位置），只写城市，不写具体地址。
+- 旅行：在 `travel/stops.js` 里加一站（城市、年月、一到两张照片、小旗在地图上的位置），只写城市，不写具体地址。立体画面在 `travel/map3d.js`（Three.js，已打包成 `three.min.js`），新的一站没有专门的小地标时会显示一颗星星；地图上方可以切换 2D / 3D，设备不支持 3D 时只显示平面地图。
 
 ## 网址 / Sites
 - GitHub Pages: https://fcbshanghai2007-leo.github.io/leo-games/ （推送后自动更新 / updates on push）
