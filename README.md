@@ -9,6 +9,9 @@
 2. 在根目录 `index.html` 的 `GAMES` 列表最前面加一条。
 3. 提交并推送，GitHub Pages 会自动更新。
 
+## 添加新视频 / Adding a video
+同样新建文件夹（参考 `christmas-2026/`），再在根目录 `index.html` 的 `VIDEOS` 列表最前面加一条。
+
 ## 网址 / Sites
 - GitHub Pages: https://fcbshanghai2007-leo.github.io/leo-games/ （推送后自动更新 / updates on push）
 - Cloudflare Workers: https://leo-games.wuleo2025.workers.dev （运行 / run `./deploy-cloudflare.sh`）
