@@ -25,5 +25,5 @@
 @media (prefers-reduced-motion:reduce){.pic i{animation:none!important}}
 dialog{border:0;border-radius:16px;padding:12px 12px 16px;background:#fff;max-width:94vw;text-align:center;color:var(--ink);font-weight:800}
 dialog::backdrop{background:#0d1526d9}
-dialog img{display:block;max-width:100%;max-height:76vh;margin:0 auto 12px;border-radius:8px}
-dialog button{margin-left:12px;border:3px solid var(--ink);background:#ffc93c;border-radius:99px;padding:4px 14px;font-weight:900;font-family:inherit;cursor:pointer}
+dialog>img{display:block;max-width:100%;max-height:76vh;margin:0 auto 12px;border-radius:8px}
+dialog>button{margin-left:12px;border:3px solid var(--ink);background:#ffc93c;border-radius:99px;padding:4px 14px;font-weight:900;font-family:inherit;cursor:pointer}
