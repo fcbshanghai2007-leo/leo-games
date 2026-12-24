@@ -45,6 +45,8 @@
   <div class="intro" id="intro"></div>
   <h2 class="sec" id="gamesTitle"></h2>
   <div class="grid" id="grid"></div>
+  <h2 class="sec" id="worksTitle"></h2>
+  <div class="grid" id="works"></div>
   <h2 class="sec" id="videosTitle"></h2>
   <div class="grid" id="videos"></div>
   <h2 class="sec" id="growingTitle"></h2>
@@ -57,9 +59,6 @@ const GAMES = [
   { href:'black-hole-game/', icon:'🕳️', face:'avatars/black-hole.jpg', ring:'#ffe14d', sticker:'🚀', isNew:true, bg:'linear-gradient(135deg,#2a43b5,#a35cff)',
     zh:['黑洞躲来躲去','小Leo自己设计的游戏！转方向盘开黑洞，点苹果和小黑洞拿星星，抓住闪电一样快的超能黑洞加100颗星！'],
     en:["Dodging Black Holes",'Designed by Leo! Steer your black hole, tap apples and little black holes for stars, and catch the lightning-fast super black hole for 100!'] },
-  { href:'black-hole-show/', icon:'🌀', face:'avatars/black-hole-show.jpg', ring:'#ff5a68', sticker:'🪐', isNew:false, bg:'linear-gradient(135deg,#0b1030,#2f6bff)',
-    zh:['黑洞小组','小Leo的黑洞汇报，一页一页翻着看！黑洞会眨眼、会吃东西，还能动手转起来。'],
-    en:['The Black Hole Team','A black hole show to flip through page by page. It blinks, it eats, and you can spin it!'] },
   { href:'flower-game/', icon:'🌸', face:'avatars/flower.jpg', ring:'#ff9ecb', sticker:'🦋', isNew:false, bg:'linear-gradient(135deg,#bfe6ff,#fff1c9)',
     zh:['小Leo打开花','点一下，花就打开；再点一下，花又合起来。快把飞出来的5只蝴蝶抓住！'],
     en:['Leo Opens the Flower','Tap to open the flower, tap again to close it, and catch the 5 butterflies!'] },
@@ -69,6 +68,15 @@ const GAMES = [
   { href:'toilet-game/', icon:'🚽', face:'avatars/toilet.jpg', ring:'#ff7a59', sticker:'🧻', isNew:false, bg:'linear-gradient(135deg,#bfe6f2,#ffe27a)',
     zh:['小Leo马桶大冒险','坐马桶太久会被惩罚！黑眼圈、闪电、炸弹、火箭、黑洞，还有妈妈和爸爸两个大BOSS！'],
     en:["Leo's Toilet Adventure",'Sit too long and get punished: black eye, lightning, bombs, rockets, a black hole, and two BOSSES: Mom & Dad!'] },
+];
+/* Leo's own creations (not games): newest first */
+const WORKS = [
+  { href:'time-traveler/', icon:'🏎️', face:'avatars/time-traveler.jpg', ring:'#edbb00', sticker:'⏰', isNew:false, bg:'linear-gradient(135deg,#004d98,#a50044)',
+    zh:['时空旅行家','小Leo设计的穿越黑洞小车！拖一拖就能转，点按钮看它的五个本领，还能换颜色。'],
+    en:['Time Traveler',"Leo's own car for driving through black holes! Drag to turn it, tap to see its five powers, and change its colour."] },
+  { href:'black-hole-show/', icon:'🌀', face:'avatars/black-hole-show.jpg', ring:'#ff5a68', sticker:'🪐', isNew:false, bg:'linear-gradient(135deg,#0b1030,#2f6bff)',
+    zh:['黑洞小组','小Leo的黑洞汇报，一页一页翻着看！黑洞会眨眼、会吃东西，还能动手转起来。'],
+    en:['The Black Hole Team','A black hole show to flip through page by page. It blinks, it eats, and you can spin it!'] },
 ];
 /* Add new videos here: newest first */
 const VIDEOS = [
@@ -86,10 +94,10 @@ const GROWING = [
     en:["Leo's Photo Wall",'Photos of Leo, and photos taken by the little photographer himself!'] },
 ];
 const T = {
-  zh:{title:'吴逸杉 小Leo 的游戏乐园',sub:"Leo's Game Park",lang:'EN',games:'🎮 小Leo的游戏',videos:'🎬 小Leo的视频',growing:'🌱 小Leo的成长',
+  zh:{title:'吴逸杉 小Leo 的游戏乐园',sub:"Leo's Game Park",lang:'EN',games:'🎮 小Leo的游戏',works:'🎨 小Leo的创意作品',videos:'🎬 小Leo的视频',growing:'🌱 小Leo的成长',
       intro:'👋 欢迎来到小Leo的游戏乐园！这里的每个游戏都是专门为小Leo做的，以后还会不断更新更多好玩的游戏～',
       soon:['更多游戏','敬请期待……下一个会是什么呢？'],isNew:'NEW',foot:'Made with ❤️ for 小Leo'},
-  en:{title:"Wu Yishan · Leo's Game Park",sub:'吴逸杉 小Leo 的游戏乐园',lang:'中文',games:"🎮 Leo's Games",videos:"🎬 Leo's Videos",growing:'🌱 Leo Growing Up',
+  en:{title:"Wu Yishan · Leo's Game Park",sub:'吴逸杉 小Leo 的游戏乐园',lang:'中文',games:"🎮 Leo's Games",works:"🎨 Leo's Creations",videos:"🎬 Leo's Videos",growing:'🌱 Leo Growing Up',
       intro:"👋 Welcome to Leo's Game Park! Every game here is made just for Leo, and more fun games are on the way~",
       soon:['More games','Coming soon... what will be next?'],isNew:'NEW',foot:'Made with ❤️ for Leo'}
 };
@@ -101,6 +109,7 @@ function render(){
   document.getElementById('intro').textContent=t.intro;
   document.getElementById('foot').textContent=t.foot;
   document.getElementById('gamesTitle').textContent=t.games;
+  document.getElementById('worksTitle').textContent=t.works;
   document.getElementById('videosTitle').textContent=t.videos;
   document.getElementById('growingTitle').textContent=t.growing;
   const card = g=>`
@@ -108,6 +117,7 @@ function render(){
       <div class="thumb" style="background:${g.bg}">${g.isNew?`<span class="tag">${t.isNew}</span>`:''}${g.icon}${g.face?`<div class="face" style="--ring:${g.ring};background-image:url(${g.face})"><span>${g.sticker}</span></div>`:''}</div>
       <div class="info"><h2>${g[lang][0]}</h2><p>${g[lang][1]}</p></div>
     </a>`;
+  document.getElementById('works').innerHTML = WORKS.map(card).join('');
   document.getElementById('videos').innerHTML = VIDEOS.map(card).join('');
   document.getElementById('growing').innerHTML = GROWING.map(card).join('');
   document.getElementById('grid').innerHTML = GAMES.map(card).join('') + `
