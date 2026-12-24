@@ -24,7 +24,9 @@
   .card:hover{transform:translateY(-4px) rotate(-1deg)}
   .card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
   .thumb{height:150px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative;border-bottom:4px solid var(--ink)}
-  .thumb .face{width:92px;height:92px;border-radius:50%;border:4px solid var(--ink);background:#f3d2b3 url(toilet-game/leo.webp) no-repeat;background-size:113px 125px;background-position:-12px -18px}
+  .thumb .face{width:96px;height:96px;border-radius:50%;border:6px solid var(--ring,#fff);outline:4px solid var(--ink);background:#f3d2b3 center/cover no-repeat;position:relative;margin-left:8px;transform:rotate(-4deg)}
+  .card:nth-child(even) .face{border-radius:32%;transform:rotate(5deg)}
+  .thumb .face span{position:absolute;right:-20px;bottom:-14px;font-size:34px;line-height:1;transform:rotate(12deg)}
   .thumb .tag{position:absolute;left:10px;top:10px;background:var(--red);color:#fff;font-size:12px;font-weight:900;padding:3px 10px;border-radius:99px;border:2px solid var(--ink)}
   .info{padding:12px 14px 16px}
   .info h2{margin:0 0 4px;font-size:20px}
@@ -45,15 +47,26 @@
   <div class="grid" id="grid"></div>
   <h2 class="sec" id="videosTitle"></h2>
   <div class="grid" id="videos"></div>
+  <h2 class="sec" id="growingTitle"></h2>
+  <div class="grid" id="growing"></div>
   <footer id="foot"></footer>
 </div>
 <script>
-/* Add new games here: newest first */
+/* Add new games here: newest first. face: a square picture in avatars/, ring: its frame colour, sticker: the emoji on its corner */
 const GAMES = [
-  { href:'black-hole-game/', icon:'🕳️', face:true, isNew:true, bg:'linear-gradient(135deg,#2a43b5,#a35cff)',
+  { href:'black-hole-game/', icon:'🕳️', face:'avatars/black-hole.jpg', ring:'#ffe14d', sticker:'🚀', isNew:true, bg:'linear-gradient(135deg,#2a43b5,#a35cff)',
     zh:['黑洞躲来躲去','小Leo自己设计的游戏！转方向盘开黑洞，点苹果和小黑洞拿星星，抓住闪电一样快的超能黑洞加100颗星！'],
     en:["Dodging Black Holes",'Designed by Leo! Steer your black hole, tap apples and little black holes for stars, and catch the lightning-fast super black hole for 100!'] },
-  { href:'toilet-game/', icon:'🚽', face:true, isNew:false, bg:'linear-gradient(135deg,#bfe6f2,#ffe27a)',
+  { href:'black-hole-show/', icon:'🌀', face:'avatars/black-hole-show.jpg', ring:'#ff5a68', sticker:'🪐', isNew:false, bg:'linear-gradient(135deg,#0b1030,#2f6bff)',
+    zh:['黑洞小组','小Leo的黑洞汇报，一页一页翻着看！黑洞会眨眼、会吃东西，还能动手转起来。'],
+    en:['The Black Hole Team','A black hole show to flip through page by page. It blinks, it eats, and you can spin it!'] },
+  { href:'flower-game/', icon:'🌸', face:'avatars/flower.jpg', ring:'#ff9ecb', sticker:'🦋', isNew:false, bg:'linear-gradient(135deg,#bfe6ff,#fff1c9)',
+    zh:['小Leo打开花','点一下，花就打开；再点一下，花又合起来。快把飞出来的5只蝴蝶抓住！'],
+    en:['Leo Opens the Flower','Tap to open the flower, tap again to close it, and catch the 5 butterflies!'] },
+  { href:'door-game/', icon:'🚪', face:'avatars/door.jpg', ring:'#6fd3ff', sticker:'💥', isNew:false, bg:'linear-gradient(135deg,#ffdf92,#e79a3d)',
+    zh:['夹夹一家人','门一关，谁的头被夹扁？小Leo、巴萨鸭哥和亲亲都躲不掉，还有30秒挑战！'],
+    en:['The Squish Family','The door slides shut... whose head gets squished? With a 30-second challenge!'] },
+  { href:'toilet-game/', icon:'🚽', face:'avatars/toilet.jpg', ring:'#ff7a59', sticker:'🧻', isNew:false, bg:'linear-gradient(135deg,#bfe6f2,#ffe27a)',
     zh:['小Leo马桶大冒险','坐马桶太久会被惩罚！黑眼圈、闪电、炸弹、火箭、黑洞，还有妈妈和爸爸两个大BOSS！'],
     en:["Leo's Toilet Adventure",'Sit too long and get punished: black eye, lightning, bombs, rockets, a black hole, and two BOSSES: Mom & Dad!'] },
 ];
@@ -63,11 +76,20 @@ const VIDEOS = [
     zh:['🎄 小Leo的圣诞祝福','2026年圣诞节的视频纪念：小Leo和小熊用加泰罗尼亚语祝你 Bon Nadal，圣诞快乐！'],
     en:["🎄 Leo's Christmas Wishes",'A Christmas 2026 video keepsake: Leo and his little bear wish you Bon Nadal in Catalan!'] },
 ];
+/* Growing-up pages: moments go in growth/index.html, photos in photos/index.html */
+const GROWING = [
+  { href:'growth/', icon:'🌱', face:'avatars/growth.jpg', ring:'#ffffff', sticker:'🌟', isNew:true, bg:'linear-gradient(135deg,#8fdc9f,#fff0a8)',
+    zh:['小Leo成长记','一条会越来越长的时间轴，记下小Leo长大的每个瞬间。'],
+    en:['Leo Grows Up','A timeline that keeps getting longer, one little moment at a time.'] },
+  { href:'photos/', icon:'📷', face:'avatars/photos.jpg', ring:'#8fe3c4', sticker:'💖', isNew:true, bg:'linear-gradient(135deg,#ffb3cd,#ffe0a3)',
+    zh:['小Leo照片墙','小Leo的照片，还有小摄影师自己拍的作品！'],
+    en:["Leo's Photo Wall",'Photos of Leo, and photos taken by the little photographer himself!'] },
+];
 const T = {
-  zh:{title:'吴逸杉 小Leo 的游戏乐园',sub:"Leo's Game Park",lang:'EN',games:'🎮 小Leo的游戏',videos:'🎬 小Leo的视频',
+  zh:{title:'吴逸杉 小Leo 的游戏乐园',sub:"Leo's Game Park",lang:'EN',games:'🎮 小Leo的游戏',videos:'🎬 小Leo的视频',growing:'🌱 小Leo的成长',
       intro:'👋 欢迎来到小Leo的游戏乐园！这里的每个游戏都是专门为小Leo做的，以后还会不断更新更多好玩的游戏～',
       soon:['更多游戏','敬请期待……下一个会是什么呢？'],isNew:'NEW',foot:'Made with ❤️ for 小Leo'},
-  en:{title:"Wu Yishan · Leo's Game Park",sub:'吴逸杉 小Leo 的游戏乐园',lang:'中文',games:"🎮 Leo's Games",videos:"🎬 Leo's Videos",
+  en:{title:"Wu Yishan · Leo's Game Park",sub:'吴逸杉 小Leo 的游戏乐园',lang:'中文',games:"🎮 Leo's Games",videos:"🎬 Leo's Videos",growing:'🌱 Leo Growing Up',
       intro:"👋 Welcome to Leo's Game Park! Every game here is made just for Leo, and more fun games are on the way~",
       soon:['More games','Coming soon... what will be next?'],isNew:'NEW',foot:'Made with ❤️ for Leo'}
 };
@@ -80,12 +102,14 @@ function render(){
   document.getElementById('foot').textContent=t.foot;
   document.getElementById('gamesTitle').textContent=t.games;
   document.getElementById('videosTitle').textContent=t.videos;
+  document.getElementById('growingTitle').textContent=t.growing;
   const card = g=>`
     <a class="card" href="${g.href}">
-      <div class="thumb" style="background:${g.bg}">${g.isNew?`<span class="tag">${t.isNew}</span>`:''}${g.icon}${g.face?'<div class="face"></div>':''}</div>
+      <div class="thumb" style="background:${g.bg}">${g.isNew?`<span class="tag">${t.isNew}</span>`:''}${g.icon}${g.face?`<div class="face" style="--ring:${g.ring};background-image:url(${g.face})"><span>${g.sticker}</span></div>`:''}</div>
       <div class="info"><h2>${g[lang][0]}</h2><p>${g[lang][1]}</p></div>
     </a>`;
   document.getElementById('videos').innerHTML = VIDEOS.map(card).join('');
+  document.getElementById('growing').innerHTML = GROWING.map(card).join('');
   document.getElementById('grid').innerHTML = GAMES.map(card).join('') + `
     <div class="card soon"><div class="thumb" style="background:#eef3fa">🎁</div>
       <div class="info"><h2>${t.soon[0]}</h2><p>${t.soon[1]}</p></div></div>`;

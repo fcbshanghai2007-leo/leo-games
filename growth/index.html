@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小Leo成长记 · Leo Grows Up</title>
+<link rel="stylesheet" href="../photos/frames.css">
+<style>
+  :root{--ink:#1d2a44;--red:#d92b3a}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:linear-gradient(#c9f2d0,#effbe0 55%,#fff3c4) fixed}
+  .wrap{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+  .bar{display:flex;justify-content:space-between}
+  .bar a,.bar button,.tabs button{border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:99px;padding:6px 14px;font-size:16px;font-weight:900;font-family:inherit;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  h1{margin:20px 0 4px;text-align:center;font-size:clamp(28px,7vw,40px);font-weight:900;text-shadow:0 3px 0 #fff}
+  .sub{margin:0 0 24px;text-align:center;font-weight:700;opacity:.75}
+  .line{list-style:none;margin:0;padding:0 0 0 34px;position:relative}
+  .line::before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:6px;border-radius:9px;background:#4fae6a}
+  .line li{position:relative;margin-bottom:24px}
+  .dot{position:absolute;left:-42px;top:4px;width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:20px}
+  .box{background:#fff;border:4px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 5px 0 var(--ink)}
+  .txt{padding:12px 16px 16px}
+  .txt time{font-size:14px;font-weight:900;color:#2e8b4c}
+  .txt h2{margin:2px 0 4px;font-size:21px}
+  .txt p{margin:0;font-weight:600;line-height:1.6;opacity:.85}
+  .txt a{display:inline-block;margin:8px 0 10px;font-weight:900;color:var(--red)}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:24px;padding:24px 20px 8px}
+  .shots .pic{max-width:300px;width:100%;margin:0 auto}
+  .shots .pic b{display:none}
+  .next .box{border-style:dashed;box-shadow:none;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><a href="../" id="home"></a><button id="langBtn"></button></div>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <ol class="line" id="line"></ol>
+</div>
+<dialog id="big"><img id="bigImg" alt=""><span id="bigCap"></span><button id="close"></button></dialog>
+<script src="../photos/photos.js"></script>
+<script>
+const PHOTO_DIR='../photos/';
+/* Stories, in any order. Photos come from ../photos/photos.js by themselves: each month there gets a spot
+   on the timeline. To tell a month's story, add an entry with that date here. href (with its link text) is optional. */
+const MOMENTS = [
+  { date:'2026-12', icon:'🎄', href:'../christmas-2026/',
+    zh:['用加泰罗尼亚语说圣诞快乐','平安夜，小Leo带着小熊录了一段祝福：Bon Nadal！Visca Barça！','看视频 →'],
+    en:['Merry Christmas in Catalan','On Christmas Eve, Leo and his little bear recorded a greeting: Bon Nadal! Visca Barça!','Watch the video →'] },
+  { date:'2026-12', icon:'🕳️', href:'../black-hole-game/',
+    zh:['自己设计了一个游戏','小Leo设计的《黑洞躲来躲去》上线啦！','去玩 →'],
+    en:['Designed his own game','"Dodging Black Holes", designed by Leo, went online!','Play it →'] },
+  { date:'2026-12', icon:'🎮', href:'../toilet-game/',
+    zh:['有了自己的游戏乐园','小Leo的游戏乐园开张，第一个游戏是《小Leo马桶大冒险》。','去玩 →'],
+    en:['His very own game park',"Leo's Game Park opened with its first game, Leo's Toilet Adventure.",'Play it →'] },
+];
+const T={
+  zh:{home:'🏠 回乐园',lang:'EN',title:'🌱 小Leo成长记',sub:'一点一点长大的每个瞬间',next:['下一个瞬间','会是什么呢？'],close:'关闭'},
+  en:{home:'🏠 Home',lang:'中文',title:'🌱 Leo Grows Up',sub:'Every little moment of growing up',next:['The next moment','What will it be?'],close:'Close'}
+};
+let lang=localStorage.getItem('leoLang')||'zh';
+document.getElementById('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('leoLang',lang);render();};
+function base(){
+  document.documentElement.lang=lang;
+  for(const k of ['home','title','sub'])document.getElementById(k).textContent=T[lang][k];
+  document.getElementById('langBtn').textContent=T[lang].lang;
+}
+const MAX=4; // photos shown per month; the rest are on the photo wall
+function render(){
+  base();
+  const n=T[lang].next;
+  document.getElementById('close').textContent=T[lang].close;
+  const months=[...new Set([...MOMENTS,...PHOTOS].map(x=>x.date).filter(Boolean))].sort().reverse();
+  document.getElementById('line').innerHTML=`<li class="next"><span class="dot">✨</span><div class="box"><div class="txt"><h2>${n[0]}</h2><p>${n[1]}</p></div></div></li>`+
+    months.map(d=>{
+      const pics=PHOTOS.filter(p=>p.date===d&&p.by!=='leo').slice(0,MAX),ms=MOMENTS.filter(m=>m.date===d);
+      const icon=ms.length?ms[0].icon:pics[0]?.tags?.length?TAGS[pics[0].tags[0]].icon:'📷';
+      return `<li><span class="dot">${icon}</span><div class="box">${pics.length?`<div class="shots">${pics.map(picHTML).join('')}</div>`:''}
+        <div class="txt"><time datetime="${d}">${monthName(d)}</time>${ms.map(m=>{const [h,p,go]=m[lang];return `<h2>${h}</h2><p>${p}</p>${m.href?`<a href="${m.href}">${go}</a>`:''}`}).join('')}</div></div></li>`;
+    }).join('');
+}
+</script>
+<script src="../photos/frames.js"></script>
+<script>
+render();
+</script>
+</body>
+</html>

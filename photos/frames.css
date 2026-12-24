@@ -1,0 +1,29 @@
+/* Cute photo frames shared by the photo wall and the timeline. Stickers sit on the edges, never on faces. */
+.pic{position:relative;border:0;padding:10px 10px 12px;background:#fff;font-family:inherit;color:inherit;cursor:zoom-in;box-shadow:0 5px 14px #1d2a4440;transition:transform .15s}
+.pic:hover{transform:scale(1.04) rotate(0)}
+.pic img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.pic b{display:block;margin-top:8px;font-size:15px}
+.pic i{position:absolute;font-style:normal;font-size:34px;line-height:1;filter:drop-shadow(0 2px 1px #0004);z-index:1}
+.pic i:nth-of-type(1){left:-10px;top:-14px;transform:rotate(-14deg)}
+.pic i:nth-of-type(2){right:-8px;bottom:-10px;transform:rotate(12deg);animation:wiggle 1.8s ease-in-out infinite}
+@keyframes wiggle{50%{transform:rotate(-10deg) scale(1.12)}}
+.f0{transform:rotate(-2deg)}
+.f0::before{content:"";position:absolute;left:32%;top:-11px;width:36%;height:24px;background:repeating-linear-gradient(45deg,#ff9fbcd9 0 8px,#ffd0ded9 8px 16px);transform:rotate(-3deg);z-index:1}
+.f1{transform:rotate(1.5deg);background:#ffe27a;border-radius:26px}
+.f1 img{border-radius:18px}
+.f2{background:#9edcff;border:4px dashed #fff;border-radius:22px;transform:rotate(-1deg)}
+.f2 img{border-radius:50%;border:5px solid #fff}
+.f3{background:#1d2a44;color:#fff;transform:rotate(2deg);padding:24px 10px 12px}
+.f3::before{content:"";position:absolute;left:8px;right:8px;top:7px;height:10px;background:repeating-linear-gradient(90deg,#fff 0 12px,transparent 12px 22px)}
+.f4{background:repeating-linear-gradient(90deg,#a50044 0 18px,#1f4b9e 18px 36px);color:#ffe27a;transform:rotate(-1.5deg);border-radius:14px}
+.f4 img{border:4px solid #ffe27a;border-radius:10px}
+.f4 b{text-shadow:0 1px 2px #000}
+.f5{background:radial-gradient(circle,#fff 0 4px,transparent 5px) 0 0/22px 22px,#ff9d9d;border-radius:18px;transform:rotate(1deg)}
+.f5 img{border-radius:46% 54% 50% 50%/54% 46% 54% 46%;border:5px solid #fff}
+.f6{background:#a9e6b4;border-radius:14px 40px;transform:rotate(-2deg)}
+.f6 img{border-radius:10px 34px}
+@media (prefers-reduced-motion:reduce){.pic i{animation:none!important}}
+dialog{border:0;border-radius:16px;padding:12px 12px 16px;background:#fff;max-width:94vw;text-align:center;color:var(--ink);font-weight:800}
+dialog::backdrop{background:#0d1526d9}
+dialog img{display:block;max-width:100%;max-height:76vh;margin:0 auto 12px;border-radius:8px}
+dialog button{margin-left:12px;border:3px solid var(--ink);background:#ffc93c;border-radius:99px;padding:4px 14px;font-weight:900;font-family:inherit;cursor:pointer}

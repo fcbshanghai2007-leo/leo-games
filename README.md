@@ -12,6 +12,10 @@
 ## 添加新视频 / Adding a video
 同样新建文件夹（参考 `christmas-2026/`），再在根目录 `index.html` 的 `VIDEOS` 列表最前面加一条。
 
+## 添加成长瞬间和照片 / Adding moments and photos
+- 照片：压缩后放进 `photos/`，在 `photos/photos.js` 里加一条（年月 + 分类标签），照片墙和时间轴都会出现；小Leo自己拍的写 `by:'leo'`。
+- 故事：在 `growth/index.html` 的 `MOMENTS` 里加一条，会显示在对应月份。
+
 ## 网址 / Sites
 - GitHub Pages: https://fcbshanghai2007-leo.github.io/leo-games/ （推送后自动更新 / updates on push）
 - Cloudflare Workers: https://leo-games.wuleo2025.workers.dev （运行 / run `./deploy-cloudflare.sh`）
