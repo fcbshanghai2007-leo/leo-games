@@ -11,6 +11,7 @@
 
 ## 添加新视频 / Adding a video
 同样新建文件夹（参考 `christmas-2026/`），再在根目录 `index.html` 的 `VIDEOS` 列表最前面加一条。
+小Leo的英语科学演讲（Leo's Science Lab 展示版）加到 `LAB` 列表；网站是公开的，每一期都先征得家长同意再放。Cloudflare 单个文件最大 25MB，视频要先压缩。
 
 ## 添加成长瞬间和照片 / Adding moments and photos
 - 照片：压缩后放进 `photos/`，在 `photos/photos.js` 里加一条（年月 + 分类标签），照片墙和时间轴都会出现；小Leo自己拍的写 `by:'leo'`。

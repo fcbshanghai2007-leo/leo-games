@@ -49,6 +49,8 @@
   <div class="grid" id="works"></div>
   <h2 class="sec" id="videosTitle"></h2>
   <div class="grid" id="videos"></div>
+  <h2 class="sec" id="labTitle"></h2>
+  <div class="grid" id="lab"></div>
   <h2 class="sec" id="growingTitle"></h2>
   <div class="grid" id="growing"></div>
   <footer id="foot"></footer>
@@ -84,6 +86,12 @@ const VIDEOS = [
     zh:['🎄 小Leo的圣诞祝福','2026年圣诞节的视频纪念：小Leo和小熊用加泰罗尼亚语祝你 Bon Nadal，圣诞快乐！'],
     en:["🎄 Leo's Christmas Wishes",'A Christmas 2026 video keepsake: Leo and his little bear wish you Bon Nadal in Catalan!'] },
 ];
+/* Leo's Science Lab: his English science talks (showcase versions). Newest first, same fields as VIDEOS */
+const LAB = [
+  { href:'science-lab-05-water-mammals/', icon:'', face:false, isNew:true, bg:'url(science-lab-05-water-mammals/poster.jpg) center 34%/cover',
+    zh:['🐳 水里的哺乳动物','第5期：鲸鱼为什么要到水面上来？小Leo用英语讲鲸鱼、海豚、河狸和水獭，有中英字幕！'],
+    en:['🐳 Water Mammals','EP.05: Why do whales come up to the surface? Leo talks about whales, dolphins, beavers and otters!'] },
+];
 /* Growing-up pages: moments go in growth/index.html, photos in photos/index.html */
 const GROWING = [
   { href:'growth/', icon:'🌱', face:'avatars/growth.jpg', ring:'#ffffff', sticker:'🌟', isNew:true, bg:'linear-gradient(135deg,#8fdc9f,#fff0a8)',
@@ -97,12 +105,12 @@ const GROWING = [
     en:["Leo's Little Map",'Drive the Time Traveler car and light up every place Leo has been!'] },
 ];
 const T = {
-  zh:{title:'吴逸杉 小Leo 的游戏乐园',sub:"Leo's Game Park",lang:'EN',games:'🎮 小Leo的游戏',works:'🎨 小Leo的创意作品',videos:'🎬 小Leo的视频',growing:'🌱 小Leo的成长',
+  zh:{title:'吴逸杉 小Leo 的游戏乐园',sub:"Leo's Game Park",lang:'EN',games:'🎮 小Leo的游戏',works:'🎨 小Leo的创意作品',videos:'🎬 小Leo的视频',lab:'🔬 小Leo的科学实验室',growing:'🌱 小Leo的成长',
       intro:'👋 欢迎来到小Leo的游戏乐园！这里的每个游戏都是专门为小Leo做的，以后还会不断更新更多好玩的游戏～',
-      soon:['更多游戏','敬请期待……下一个会是什么呢？'],isNew:'NEW',foot:'Made with ❤️ for 小Leo'},
-  en:{title:"Wu Yishan · Leo's Game Park",sub:'吴逸杉 小Leo 的游戏乐园',lang:'中文',games:"🎮 Leo's Games",works:"🎨 Leo's Creations",videos:"🎬 Leo's Videos",growing:'🌱 Leo Growing Up',
+      soon:['更多游戏','敬请期待……下一个会是什么呢？'],labSoon:['小小科学家，大大的好奇心','小Leo用英语讲科学！精彩的演讲视频会放在这里，敬请期待～'],isNew:'NEW',foot:'Made with ❤️ for 小Leo'},
+  en:{title:"Wu Yishan · Leo's Game Park",sub:'吴逸杉 小Leo 的游戏乐园',lang:'中文',games:"🎮 Leo's Games",works:"🎨 Leo's Creations",videos:"🎬 Leo's Videos",lab:"🔬 Leo's Science Lab",growing:'🌱 Leo Growing Up',
       intro:"👋 Welcome to Leo's Game Park! Every game here is made just for Leo, and more fun games are on the way~",
-      soon:['More games','Coming soon... what will be next?'],isNew:'NEW',foot:'Made with ❤️ for Leo'}
+      soon:['More games','Coming soon... what will be next?'],labSoon:['Little Scientist, Big Questions','Leo explains science in English! His best talks will be shared here soon~'],isNew:'NEW',foot:'Made with ❤️ for Leo'}
 };
 let lang = localStorage.getItem('leoLang') || 'zh';
 function render(){
@@ -114,6 +122,7 @@ function render(){
   document.getElementById('gamesTitle').textContent=t.games;
   document.getElementById('worksTitle').textContent=t.works;
   document.getElementById('videosTitle').textContent=t.videos;
+  document.getElementById('labTitle').textContent=t.lab;
   document.getElementById('growingTitle').textContent=t.growing;
   const card = g=>`
     <a class="card" href="${g.href}">
@@ -122,6 +131,9 @@ function render(){
     </a>`;
   document.getElementById('works').innerHTML = WORKS.map(card).join('');
   document.getElementById('videos').innerHTML = VIDEOS.map(card).join('');
+  document.getElementById('lab').innerHTML = LAB.map(card).join('') + `
+    <div class="card soon"><div class="thumb" style="background:linear-gradient(135deg,#0b3c6f,#0fb5ba)">🔬🐳</div>
+      <div class="info"><h2>${t.labSoon[0]}</h2><p>${t.labSoon[1]}</p></div></div>`;
   document.getElementById('growing').innerHTML = GROWING.map(card).join('');
   document.getElementById('grid').innerHTML = GAMES.map(card).join('') + `
     <div class="card soon"><div class="thumb" style="background:#eef3fa">🎁</div>
