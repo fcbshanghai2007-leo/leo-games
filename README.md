@@ -11,7 +11,7 @@
 
 ## 添加新视频 / Adding a video
 同样新建文件夹（参考 `christmas-2026/`），再在根目录 `index.html` 的 `VIDEOS` 列表最前面加一条。
-年度回顾 `recap-2026/` 是 3D 翻卡片的页面（Three.js，`video.html` 是视频版）：加照片只要在 `recap-2026/moments.js` 里加一条。
+年度回顾 `recap-2026/` 是 3D 翻卡片的页面（Three.js，`video.html` 是视频版，可在动效版和贴纸版之间切换）：加照片只要在 `recap-2026/moments.js` 里加一条。
 小Leo的英语科学演讲（Leo's Science Lab 展示版）加到 `LAB` 列表；网站是公开的，每一期都先征得家长同意再放。Cloudflare 单个文件最大 25MB，视频要先压缩。
 
 ## 添加成长瞬间和照片 / Adding moments and photos
