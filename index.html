@@ -9,7 +9,7 @@
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
     background:radial-gradient(circle at 20% 10%,#fff6 0 8%,transparent 9%),radial-gradient(circle at 85% 30%,#fff5 0 5%,transparent 6%),linear-gradient(#8fd3f4,#c9f0ff 55%,#fff3c4)}
-  .wrap{max-width:900px;margin:0 auto;padding:22px 16px 40px}
+  .wrap{max-width:900px;margin:0 auto;padding:22px 16px calc(120px + env(safe-area-inset-bottom,0px))}
   header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .avatar{width:96px;height:96px;border-radius:50%;border:5px solid var(--ink);box-shadow:0 5px 0 var(--ink);
     background:#f3d2b3 url(toilet-game/leo.webp) no-repeat;background-size:118px 131px;background-position:-12px -18px;flex:none;animation:bob 2.4s ease-in-out infinite}
@@ -18,7 +18,7 @@
   h1 small{display:block;font-size:.45em;font-weight:800;opacity:.7;margin-top:4px}
   .lang{margin-left:auto;border:3px solid var(--ink);background:#fff;border-radius:99px;padding:6px 14px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 var(--ink);font-family:inherit}
   .intro{margin:18px 0 22px;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px 16px;font-weight:700;line-height:1.6;box-shadow:0 4px 0 var(--ink)}
-  .sec{margin:26px 0 12px;font-size:26px;font-weight:900;text-shadow:0 2px 0 #fff}
+  .sec{scroll-margin-top:14px;margin:26px 0 12px;font-size:26px;font-weight:900;text-shadow:0 2px 0 #fff}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
   .card{display:block;text-decoration:none;color:inherit;background:#fff;border:4px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 6px 0 var(--ink);transition:transform .15s}
   .card:hover{transform:translateY(-4px) rotate(-1deg)}
@@ -32,6 +32,13 @@
   .info h2{margin:0 0 4px;font-size:20px}
   .info p{margin:0;font-size:14px;font-weight:600;opacity:.75;line-height:1.5}
   .soon{opacity:.75;border-style:dashed;pointer-events:none}
+  /* category bar, always at the bottom of the screen */
+  .cats{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9;width:min(520px,calc(100vw - 20px));display:flex;gap:4px;padding:5px;
+    background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink)}
+  .cats button{flex:1;min-width:0;min-height:52px;border:0;border-radius:15px;background:none;color:var(--ink);padding:4px 2px;font:900 13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .cats button span{display:block;font-size:22px;line-height:1.25}
+  .cats button.on{background:var(--yellow)}
+  .cats button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
   footer{margin-top:30px;text-align:center;font-size:13px;font-weight:700;opacity:.6}
 </style>
 </head>
@@ -55,6 +62,7 @@
   <div class="grid" id="growing"></div>
   <footer id="foot"></footer>
 </div>
+<nav class="cats" id="cats"></nav>
 <script>
 /* Add new games here: newest first. face: a square picture in avatars/, ring: its frame colour, sticker: the emoji on its corner */
 const GAMES = [
@@ -121,6 +129,14 @@ const T = {
       intro:"👋 Welcome to Leo's Game Park! Every game here is made just for Leo, and more fun games are on the way~",
       soon:['More games','Coming soon... what will be next?'],labSoon:['Little Scientist, Big Questions','Leo explains science in English! His best talks will be shared here soon~'],isNew:'NEW',foot:'Made with ❤️ for Leo'}
 };
+/* Category bar: one button per section above, in page order */
+const CATS = [
+  { to:'gamesTitle',   icon:'🎮', zh:'游戏', en:'Games' },
+  { to:'worksTitle',   icon:'🎨', zh:'创意', en:'Creations' },
+  { to:'videosTitle',  icon:'🎬', zh:'视频', en:'Videos' },
+  { to:'labTitle',     icon:'🔬', zh:'科学', en:'Science' },
+  { to:'growingTitle', icon:'🌱', zh:'成长', en:'Growing' },
+];
 let lang = localStorage.getItem('leoLang') || 'zh';
 function render(){
   const t=T[lang]; document.documentElement.lang=lang;
@@ -147,7 +163,27 @@ function render(){
   document.getElementById('grid').innerHTML = GAMES.map(card).join('') + `
     <div class="card soon"><div class="thumb" style="background:#eef3fa">🎁</div>
       <div class="info"><h2>${t.soon[0]}</h2><p>${t.soon[1]}</p></div></div>`;
+  const cats=document.getElementById('cats');
+  cats.setAttribute('aria-label',lang==='zh'?'分类':'Categories');
+  cats.innerHTML = CATS.map(c=>`<button type="button" data-to="${c.to}"><span>${c.icon}</span>${c[lang]}</button>`).join('');
+  spot();
 }
+let jumping=0;
+function mark(to){ document.querySelectorAll('#cats button').forEach(b=>{ const on=b.dataset.to===to; b.classList.toggle('on',on); on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'); }); }
+/* light up the section being looked at */
+function spot(){
+  if(Date.now()<jumping) return;
+  const end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
+  let now=CATS[0].to;
+  for(const c of CATS) if(document.getElementById(c.to).getBoundingClientRect().top<innerHeight*.4) now=c.to;
+  mark(end&&scrollY>0?CATS[CATS.length-1].to:now);
+}
+document.getElementById('cats').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  jumping=Date.now()+900; mark(b.dataset.to);
+  document.getElementById(b.dataset.to).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+};
+addEventListener('scroll',spot,{passive:true});
 document.getElementById('langBtn').onclick=()=>{ lang=lang==='zh'?'en':'zh'; localStorage.setItem('leoLang',lang); render(); };
 render();
 </script>
