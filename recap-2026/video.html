@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小Leo的2026 · Leo's 2026</title>
+<style>
+  :root{--ink:#1d2a44}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:#fff;text-align:center;
+    background:radial-gradient(circle,#ffffff2b 0 5px,transparent 6px) 0 0/70px 70px,linear-gradient(#ff7aa8,#ff9d4d)}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 36px}
+  .bar{display:flex;justify-content:space-between}
+  .bar a,.bar button{border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:99px;padding:6px 14px;font:900 16px/1.4 inherit;font-family:inherit;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+  h1{margin:16px 0 4px;font-size:clamp(26px,7vw,36px);font-weight:900;text-shadow:0 3px 0 #0004}
+  p{margin:0 0 16px;font-weight:700}
+  video{display:block;margin:0 auto;height:min(74vh,calc((100vw - 32px)*16/9));aspect-ratio:9/16;max-width:100%;background:#ff9d4d;border:5px solid #fff;border-radius:24px;box-shadow:0 8px 0 #0003}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><a href="../" id="home"></a><button id="langBtn"></button></div>
+  <h1 id="title"></h1>
+  <p id="date"></p>
+  <video src="leo-2026.mp4?v=2" poster="poster.jpg?v=2" controls playsinline preload="metadata"></video>
+</div>
+<script>
+const T={
+  zh:{home:'🏠 回乐园',lang:'EN',title:'🎬 小Leo的2026',date:'酸甜苦辣全记录：开心、玩耍、苦逼、搞笑、耍酷'},
+  en:{home:'🏠 Home',lang:'中文',title:"🎬 Leo's 2026",date:'A year of happy, playful, grumpy, silly and cool moments'}
+};
+let lang=localStorage.getItem('leoLang')||'zh';
+function render(){
+  document.documentElement.lang=lang;
+  for(const k of ['home','title','date'])document.getElementById(k).textContent=T[lang][k];
+  document.getElementById('langBtn').textContent=T[lang].lang;
+}
+document.getElementById('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('leoLang',lang);render();};
+render();
+</script>
+</body>
+</html>
