@@ -33,33 +33,36 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
 .row span{font-size:16px}
 .sw{width:48px;height:48px;border:2px solid var(--line);border-radius:2px;cursor:pointer;padding:0}
 .sw[aria-pressed="true"]{border:4px solid #FFFFFF}
+.nav{position:relative;z-index:2;display:flex;justify-content:space-between;margin:-8px -8px 18px}
+.nav a,.nav button{border:3px solid #1d2a44;background:#fff;color:#1d2a44;border-radius:99px;padding:6px 14px;font:900 16px/1.4 'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 #1d2a44}
 @media(max-width:760px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <header>
 <div class="blk b1"></div><div class="blk b2"></div>
+<div class="nav"><a href="../" id="home"></a><button type="button" id="langBtn"></button></div>
 <p class="label">Time Traveler · 3D Model</p>
-<h1>时空旅行家</h1>
-<p class="hand">总设计师：吴逸杉</p>
+<h1 id="ttl"></h1>
+<p class="hand" id="hand"></p>
 </header>
 <div class="stripe"></div>
 <main>
-<div class="stage"><canvas id="c" width="1000" height="600" role="img" aria-label="时空旅行家的3D模型：一辆带喷火引擎、玻璃呼吸罩、时间转盘和防护罩的小车，可以拖动旋转"></canvas></div>
-<p class="hint">用手指或鼠标拖一拖，可以转动小车。点下面的按钮，看看它的五个本领。</p>
+<div class="stage"><canvas id="c" width="1000" height="600" role="img"></canvas></div>
+<p class="hint" id="hint"></p>
 <div class="feats" id="feats">
-<button class="feat" type="button" aria-pressed="false"><span class="n">1</span>时间转盘</button>
-<button class="feat" type="button" aria-pressed="false"><span class="n">2</span>黑洞防护罩</button>
-<button class="feat" type="button" aria-pressed="false"><span class="n">3</span>喷火引擎</button>
-<button class="feat" type="button" aria-pressed="false"><span class="n">4</span>水火铠甲</button>
-<button class="feat" type="button" aria-pressed="false"><span class="n">5</span>宇宙呼吸罩</button>
+<button class="feat" type="button" aria-pressed="false"><span class="n">1</span><span class="fn"></span></button>
+<button class="feat" type="button" aria-pressed="false"><span class="n">2</span><span class="fn"></span></button>
+<button class="feat" type="button" aria-pressed="false"><span class="n">3</span><span class="fn"></span></button>
+<button class="feat" type="button" aria-pressed="false"><span class="n">4</span><span class="fn"></span></button>
+<button class="feat" type="button" aria-pressed="false"><span class="n">5</span><span class="fn"></span></button>
 </div>
-<p class="desc" id="desc" aria-live="polite">点一个按钮，看看时空旅行家的本领。</p>
+<p class="desc" id="desc" aria-live="polite"></p>
 <div class="row" id="sws">
-<span>车身颜色</span>
-<button class="sw" type="button" aria-label="红色车身" aria-pressed="true" data-c="224,33,63" style="background:#E0213F"></button>
-<button class="sw" type="button" aria-label="蓝色车身" aria-pressed="false" data-c="30,79,168" style="background:#1E4FA8"></button>
-<button class="sw" type="button" aria-label="金黄色车身" aria-pressed="false" data-c="237,187,0" style="background:#EDBB00"></button>
+<span id="colLabel"></span>
+<button class="sw" type="button" aria-pressed="true" data-c="224,33,63" style="background:#E0213F"></button>
+<button class="sw" type="button" aria-pressed="false" data-c="30,79,168" style="background:#1E4FA8"></button>
+<button class="sw" type="button" aria-pressed="false" data-c="237,187,0" style="background:#EDBB00"></button>
 </div>
 </main>
 <script>
@@ -119,19 +122,36 @@ if(A>=0){q=AN[A].slice();if(q[2])q[2]=ca<0?.92:-.92;v=T(q);g.strokeStyle='#FFD21
 }}
 (function(){
 var c=document.getElementById('c'),car=new Car(c,{W:1000,H:600,cx:500,cy:350,k:88}),
-D=['时间转盘：转一转指针，回到恐龙时代，或者飞去未来。','黑洞防护罩：打开防护罩，穿过黑洞也不会被吸走。','喷火引擎：车尾喷出大火焰，嗖地一下就飞出去。','水火铠甲：在水里不湿，在火里不烫，哪里都能住。','宇宙呼吸罩：玻璃罩里一直有空气，在太空也能呼吸。'],
+TX={zh:{home:'🏠 回乐园',lang:'EN',doc:'时空旅行家 · 可交互3D模型',ttl:'时空旅行家',hand:'总设计师：吴逸杉',
+ alt:'时空旅行家的3D模型：一辆带喷火引擎、玻璃呼吸罩、时间转盘和防护罩的小车，可以拖动旋转',
+ hint:'用手指或鼠标拖一拖，可以转动小车。点下面的按钮，看看它的五个本领。',pick:'点一个按钮，看看时空旅行家的本领。',col:'车身颜色',sw:['红色车身','蓝色车身','金黄色车身'],
+ f:['时间转盘','黑洞防护罩','喷火引擎','水火铠甲','宇宙呼吸罩'],
+ d:['时间转盘：转一转指针，回到恐龙时代，或者飞去未来。','黑洞防护罩：打开防护罩，穿过黑洞也不会被吸走。','喷火引擎：车尾喷出大火焰，嗖地一下就飞出去。','水火铠甲：在水里不湿，在火里不烫，哪里都能住。','宇宙呼吸罩：玻璃罩里一直有空气，在太空也能呼吸。']},
+en:{home:'🏠 Home',lang:'中文',doc:'Time Traveler · Interactive 3D model',ttl:'Time Traveler',hand:'Chief designer: Leo',
+ alt:'A 3D model of the Time Traveler: a little car with a fire engine, a glass breathing dome, a time dial and a shield. Drag to turn it',
+ hint:'Drag with a finger or the mouse to turn the car. Tap the buttons below to see its five powers.',pick:'Tap a button to see what the Time Traveler can do.',col:'Car colour',sw:['Red car','Blue car','Golden car'],
+ f:['Time dial','Black hole shield','Fire engine','Water and fire armour','Space breathing dome'],
+ d:['Time dial: turn the hands to go back to the dinosaurs, or fly to the future.','Black hole shield: switch it on and fly through a black hole without being pulled in.','Fire engine: big flames shoot out the back and whoosh, off it goes.','Water and fire armour: stays dry in water and cool in fire, so it can live anywhere.','Space breathing dome: there is always air inside the glass, so you can breathe in space.']}},
+lang='zh',D=TX.zh.d,
 desc=document.getElementById('desc'),fb=[].slice.call(document.querySelectorAll('.feat')),sb=[].slice.call(document.querySelectorAll('.sw')),
 drag=0,px=0,py=0,idle=0,last=0;
-fb.forEach(function(b,i){b.addEventListener('click',function(){car.act=car.act==i?-1:i;fb.forEach(function(x,k){x.setAttribute('aria-pressed',k==car.act?'true':'false')});desc.textContent=car.act<0?'点一个按钮，看看时空旅行家的本领。':D[i]})});
+fb.forEach(function(b,i){b.addEventListener('click',function(){car.act=car.act==i?-1:i;fb.forEach(function(x,k){x.setAttribute('aria-pressed',k==car.act?'true':'false')});desc.textContent=car.act<0?TX[lang].pick:D[i]})});
 sb.forEach(function(b){b.addEventListener('click',function(){car.col=b.getAttribute('data-c').split(',').map(Number);sb.forEach(function(x){x.setAttribute('aria-pressed',x==b?'true':'false')})})});
 c.addEventListener('pointerdown',function(e){drag=1;px=e.clientX;py=e.clientY;c.style.cursor='grabbing';try{c.setPointerCapture(e.pointerId)}catch(x){}});
 c.addEventListener('pointermove',function(e){if(!drag)return;car.yaw+=(e.clientX-px)*.01;car.pit=Math.max(-.2,Math.min(1.2,car.pit+(e.clientY-py)*.008));px=e.clientX;py=e.clientY});
+function $(id){return document.getElementById(id)}
+function words(){var t=TX[lang];D=t.d;document.documentElement.lang=lang=='zh'?'zh-CN':'en';document.title=t.doc;
+$('home').textContent=t.home;$('langBtn').textContent=t.lang;$('ttl').textContent=t.ttl;$('hand').textContent=t.hand;$('hint').textContent=t.hint;$('colLabel').textContent=t.col;
+c.setAttribute('aria-label',t.alt);fb.forEach(function(b,i){b.querySelector('.fn').textContent=t.f[i]});sb.forEach(function(b,i){b.setAttribute('aria-label',t.sw[i])});
+desc.textContent=car.act<0?t.pick:D[car.act]}
+try{if(localStorage.getItem('leoLang')=='en')lang='en'}catch(e){}
+$('langBtn').addEventListener('click',function(){lang=lang=='zh'?'en':'zh';try{localStorage.setItem('leoLang',lang)}catch(e){}words()});
+words();
 function up(){if(drag){drag=0;idle=4;c.style.cursor='grab'}}
 c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 function fr(ms){var t=ms/1000,dt=Math.min(.1,t-last);last=t;if(!drag){if(idle>0)idle-=dt;else car.yaw+=dt*.4}car.draw(t);requestAnimationFrame(fr)}
 requestAnimationFrame(fr);
 })();
 </script>
-<a id="home" href="../" aria-label="回乐园 / Home" style="position:fixed;right:12px;top:12px;z-index:99;width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #1d2a44;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none">🏠</a>
 </body>
 </html>

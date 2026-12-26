@@ -101,63 +101,70 @@ canvas{display:block;touch-action:none}
 #s3 .txt b{color:var(--red2)} #s3 .txt u{text-decoration:none;color:var(--blue2)}
 .say4{position:absolute;left:0;right:0;top:612px;text-align:center}
 .say4{font-size:40px;font-weight:900;color:var(--yellow);-webkit-text-stroke:8px var(--navy);paint-order:stroke fill}
-#home{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:max(10px,env(safe-area-inset-top,0px));z-index:99;width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none}
+#home,#langBtn{position:fixed;top:max(10px,env(safe-area-inset-top,0px));z-index:99;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:99px;padding:6px 14px;font:900 16px/1.4 inherit;font-family:inherit;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+#home{left:max(10px,env(safe-area-inset-left,0px))} #langBtn{right:max(10px,env(safe-area-inset-right,0px))}
+/* English wording is longer, so a few sizes step down */
+html[lang=en] #s1 .big{font-size:80px;top:120px;-webkit-text-stroke:10px #fff}
+html[lang=en] .hd{font-size:36px}
+html[lang=en] .cap.big2{font-size:27px}
+html[lang=en] #s3 .txt{font-size:36px}
+html[lang=en] .say4{font-size:34px}
 #frame{position:fixed;inset:0;overflow:hidden}
 .pbtn{display:none;position:fixed;bottom:max(70px,env(safe-area-inset-bottom,0px));z-index:99;width:110px;height:72px;border-radius:40px;border:4px solid var(--cream);color:#fff;font-size:36px;font-weight:900}
 @media (orientation:portrait) and (max-width:700px){.pbtn{display:block}#stage .arrow,#stage #tip,#stage #fs{display:none}}
 </style>
 </head>
 <body>
-<a id="home" href="../" aria-label="回乐园 / Home">🏠</a>
-<button class="pbtn" id="pprev" aria-label="上一步" style="left:40px;background:var(--blue)">‹</button><button class="pbtn" id="pnext" aria-label="下一步" style="right:40px;background:var(--red)">›</button>
+<a id="home" href="../"></a><button id="langBtn" type="button"></button>
+<button class="pbtn" id="pprev" data-a="prev" style="left:40px;background:var(--blue)">‹</button><button class="pbtn" id="pnext" data-a="next" style="right:40px;background:var(--red)">›</button>
 <div id="frame"><div id="stage">
   <div class="planet r"></div><div class="planet b"></div>
 
   <!-- 第 1 页 -->
   <section class="slide active" id="s1">
-    <div class="big"><span class="h">黑</span><span class="d">洞</span><span class="z">小组</span></div>
-    <div class="rib">⭐ 小组成员 ⭐</div>
+    <div class="big" data-t="big"></div>
+    <div class="rib" data-t="rib"></div>
     <div class="mem">
-      <div class="step pill boy"><div class="av">🌟</div>吴逸杉</div>
+      <div class="step pill boy"><div class="av">🌟</div><span data-t="name"></span></div>
     </div>
     <div class="hole"><canvas id="cv1" width="500" height="500" style="width:500px;height:500px"></canvas></div>
-    <div class="say" style="right:90px;top:588px">咕噜咕噜~ 欢迎来到黑洞！</div>
+    <div class="say" style="right:90px;top:588px" data-t="hello"></div>
   </section>
 
   <!-- 第 2 页 -->
   <section class="slide" id="s2">
-    <div class="ttl"><span>“<em>黑</em><i>洞</i>”的实验</span></div>
+    <div class="ttl"><span data-t="t2"></span></div>
     <div class="step card c1 rs">
-      <div class="hd"><div class="num">1</div>黑洞吸东西</div>
+      <div class="hd"><div class="num">1</div><span data-t="h1"></span></div>
       <div class="cv"><canvas id="cv2a" style="width:516px;height:282px"></canvas></div>
-      <div class="cap big2">黑洞的吸力超级大，<br>身边的东西都会被它吸进去！</div>
+      <div class="cap big2" data-t="c1"></div>
     </div>
     <div class="step card c2 bs">
-      <div class="hd"><div class="num">2</div>黑洞转起来</div>
+      <div class="hd"><div class="num">2</div><span data-t="h2"></span></div>
       <div class="cv"><canvas id="cv2b" style="width:516px;height:282px"></canvas></div>
-      <div class="cap big2">黑洞会一边转圈圈，<br>一边把东西卷进去！</div>
+      <div class="cap big2" data-t="c2"></div>
     </div>
   </section>
 
   <!-- 第 3 页 -->
   <section class="slide" id="s3">
-    <div class="ttl"><span>什么是“<em>黑</em><i>洞</i>”</span></div>
+    <div class="ttl"><span data-t="t3"></span></div>
     <div class="card l"><canvas id="cv3" style="width:510px;height:530px"></canvas></div>
-    <div class="card txt bs"><p>黑洞是宇宙里的<b>“大黑洞洞”</b>，黑黑的，圆圆的。</p><p>它的吸力<u>超级大</u>，连<b>光</b>都跑不出来！</p></div>
+    <div class="card txt bs" data-t="what"></div>
   </section>
 
   <!-- 第 4 页 -->
   <section class="slide" id="s4">
-    <div class="ttl"><span>一起来转动“<em>黑</em><i>洞</i>”吧</span></div>
+    <div class="ttl"><span data-t="t4"></span></div>
     <div class="card big"><canvas id="cv4" style="width:1110px;height:442px"></canvas></div>
-    <div class="say4">黑洞转得越快，吸力越大！让我们一起来转动黑洞吧！</div>
+    <div class="say4" data-t="spin"></div>
   </section>
 
-  <button class="arrow" id="prev" aria-label="上一步">‹</button>
-  <button class="arrow" id="next" aria-label="下一步">›</button>
+  <button class="arrow" id="prev" data-a="prev">‹</button>
+  <button class="arrow" id="next" data-a="next">›</button>
   <div class="dots" id="dots"></div>
-  <div id="tip">按 → 或点右边的箭头继续</div>
-  <button id="fs" title="全屏">⛶</button>
+  <div id="tip"></div>
+  <button id="fs">⛶</button>
 </div></div>
 
 <script>
@@ -165,7 +172,28 @@ const stage=document.getElementById('stage');
 let SCALE=1;
 const holes=[];
 const EMOJIS=['⭐','🌙','🪐','☄️','🚀','🍎','⚽','🧸','🎈','🍭','🐟','🌍','🍩','🛸'];
-const TEXTS=['咕噜!','啊呜~','好吃!','嗝~','吸溜!'];
+/* ---------- 中文 / English ---------- */
+const TX={
+ zh:{home:'🏠 回乐园',lang:'EN',doc:'黑洞小组 · 黑洞主题汇报',big:'<span class="h">黑</span><span class="d">洞</span><span class="z">小组</span>',rib:'⭐ 小组成员 ⭐',name:'吴逸杉',
+  hello:'咕噜咕噜~ 欢迎来到黑洞！',t2:'“<em>黑</em><i>洞</i>”的实验',h1:'黑洞吸东西',c1:'黑洞的吸力超级大，<br>身边的东西都会被它吸进去！',h2:'黑洞转起来',c2:'黑洞会一边转圈圈，<br>一边把东西卷进去！',
+  t3:'什么是“<em>黑</em><i>洞</i>”',what:'<p>黑洞是宇宙里的<b>“大黑洞洞”</b>，黑黑的，圆圆的。</p><p>它的吸力<u>超级大</u>，连<b>光</b>都跑不出来！</p>',
+  t4:'一起来转动“<em>黑</em><i>洞</i>”吧',spin:'黑洞转得越快，吸力越大！让我们一起来转动黑洞吧！',prev:'上一步',next:'下一步',tip:'按 → 或点右边的箭头继续',fs:'全屏',munch:['咕噜!','啊呜~','好吃!','嗝~','吸溜!']},
+ en:{home:'🏠 Home',lang:'中文',doc:'Black Hole Team · Our black hole talk',big:'<span class="h">Black</span> <span class="d">Hole</span> <span class="z">Team</span>',rib:'⭐ Team members ⭐',name:'Leo',
+  hello:'Glug glug~ Welcome to the black hole!',t2:'The “<em>Black</em> <i>Hole</i>” experiments',h1:'It sucks things in',c1:'A black hole pulls super hard:<br>everything nearby gets sucked in!',h2:'It spins around',c2:'A black hole spins round and round<br>and rolls things inside!',
+  t3:'What is a “<em>Black</em> <i>Hole</i>”?',what:'<p>A black hole is a <b>“big dark hole”</b> in space, black and round.</p><p>It pulls <u>super hard</u>. Even <b>light</b> cannot get out!</p>',
+  t4:'Let’s spin the “<em>Black</em> <i>Hole</i>”!',spin:'The faster it spins, the harder it pulls. Let’s spin it!',prev:'Back',next:'Next',tip:'Press → or tap the right arrow to go on',fs:'Full screen',munch:['Glug!','Chomp~','Yum!','Burp~','Slurp!']}
+};
+let lang='zh';try{if(localStorage.getItem('leoLang')==='en')lang='en'}catch(e){}
+let TEXTS=TX[lang].munch;
+function words(){
+  const t=TX[lang];TEXTS=t.munch;document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=t.doc;
+  document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=t[el.dataset.t]});
+  document.querySelectorAll('[data-a]').forEach(el=>el.setAttribute('aria-label',t[el.dataset.a]));
+  document.getElementById('home').textContent=t.home;document.getElementById('langBtn').textContent=t.lang;document.getElementById('fs').title=t.fs;
+  try{document.getElementById('tip').textContent=(idx===slides.length-1)?'':t.tip}catch(e){} // slides are not set up yet on the first call
+}
+document.getElementById('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';try{localStorage.setItem('leoLang',lang)}catch(e){}words()};
+words();
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -313,7 +341,7 @@ function show(i,full){
   const st=stepsOf(i);st.forEach(el=>el.classList.toggle('on',!!full));step=full?st.length:0;
   [...dotsEl.children].forEach((d,k)=>d.classList.toggle('on',k===i));
   holes.forEach(h=>{if(h.slide===slides[i])h.resize()});
-  document.getElementById('tip').textContent=(i===slides.length-1)?'':'按 → 或点右边的箭头继续';
+  document.getElementById('tip').textContent=(i===slides.length-1)?'':TX[lang].tip;
 }
 function next(){const st=stepsOf(idx);if(step<st.length){st[step].classList.add('on');step++}else if(idx<slides.length-1)show(idx+1,false)}
 function prev(){const st=stepsOf(idx);if(step>0){step--;st[step].classList.remove('on')}else if(idx>0)show(idx-1,true)}
