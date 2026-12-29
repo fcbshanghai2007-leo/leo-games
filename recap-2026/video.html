@@ -43,7 +43,7 @@ function render(){
 document.getElementById('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('leoLang',lang);render();};
 render();
 /* Two versions of the same film: pick one, the choice is remembered */
-const VERSIONS={motion:['leo-2026-motion.mp4?v=1','poster-motion.jpg?v=1'],sticker:['leo-2026.mp4?v=2','poster.jpg?v=2']};
+const VERSIONS={motion:['leo-2026-motion.mp4?v=2','poster-motion.jpg?v=1'],sticker:['leo-2026.mp4?v=2','poster.jpg?v=2']};
 const player=document.getElementById('player');
 function pick(v){
   if(!VERSIONS[v])v='motion';

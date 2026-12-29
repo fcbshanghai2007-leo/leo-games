@@ -43,7 +43,7 @@ const MOMENTS = [
   {"src": "photos/035.jpg", "m": 0, "mood": "play", "zh": "下雨也要摆个造型", "en": "Rainy day, still striking a pose", "st": ["🌧️", "💃"], "pos": [50, 72], "others": 1},
   {"src": "photos/086.jpg", "m": 0, "mood": "play", "zh": "我画的包包，好看吧 🎨", "en": "I painted this bag. Nice, right? 🎨", "st": ["🎨", "👜"], "pos": [50, 30]},
   {"src": "photos/029.jpg", "m": 0, "mood": "play", "zh": "小队长们，打卡成功", "en": "Little captains, checked in", "st": ["🚩", "✅"], "pos": [50, 45], "others": 1},
-  {"src": "photos/1227-laser.jpg", "m": 12, "mood": "play", "zh": "激光大战，笑到歪头！", "en": "Laser battle, laughing sideways!", "st": ["🔫", "🤣"], "pos": [50, 60], "wide": 1, "others": 1},
+  {"src": "photos/1227-laser.jpg", "m": 12, "mood": "play", "zh": "激光大战，笑到歪头！", "en": "Laser battle, laughing sideways!", "st": ["🔫", "🤣"], "pos": [50, 28], "wide": 1, "others": 1},
   {"src": "photos/1227-swing.jpg", "m": 12, "mood": "play", "zh": "和朋友一起荡秋千", "en": "On the swings with friends", "st": ["🌳", "💨"], "pos": [50, 45], "wide": 1, "others": 1},
   {"src": "photos/1227-cafe.jpg", "m": 12, "mood": "play", "zh": "玩累了，坐下来歇一歇", "en": "Time for a rest after all that play", "st": ["🧸", "😌"], "pos": [50, 50], "wide": 1, "others": 1},
   {"src": "photos/1227-group.jpg", "m": 12, "mood": "play", "zh": "大朋友小朋友，一起合个影", "en": "Big friends and little friends, all together", "st": ["📸", "🤗"], "pos": [45, 60], "wide": 1, "others": 1},
