@@ -32,22 +32,29 @@
 <script>
 const T={
   zh:{home:'🏠 回乐园',lang:'EN',v_motion:'✨ 动效版',v_sticker:'📸 贴纸版',back:'← 回到 3D 翻卡片',title:'🎬 小Leo的2026',date:'酸甜苦辣全记录：开心、玩耍、苦逼、搞笑、耍酷'},
-  en:{home:'🏠 Home',lang:'中文',v_motion:'✨ Motion',v_sticker:'📸 Stickers',back:'← Back to the 3D cards',title:"🎬 Leo's 2026",date:'A year of happy, playful, grumpy, silly and cool moments'}
+  en:{home:'🏠 Home',lang:'中文',v_motion:'✨ Motion',v_sticker:'📸 Stickers (in Chinese)',back:'← Back to the 3D cards',title:"🎬 Leo's 2026",date:'A year of happy, playful, grumpy, silly and cool moments'}
 };
-let lang=localStorage.getItem('leoLang')||'zh';
+/* Language: a shared link can ask for one (video.html?lang=en), then the last choice, then the browser's own language */
+const asked=new URLSearchParams(location.search).get('lang');
+if(T[asked])localStorage.setItem('leoLang',asked);
+let lang=localStorage.getItem('leoLang')||(/^zh/i.test(navigator.language||'zh')?'zh':'en');
 function render(){
   document.documentElement.lang=lang;
   for(const k of ['home','title','date','v_motion','v_sticker','back'])document.getElementById(k).textContent=T[lang][k];
   document.getElementById('langBtn').textContent=T[lang].lang;
 }
-document.getElementById('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('leoLang',lang);render();};
+document.getElementById('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('leoLang',lang);render();pick(localStorage.getItem('leoRecapVersion')||'motion');};
 render();
 /* Two versions of the same film: pick one, the choice is remembered */
-const VERSIONS={motion:['leo-2026-motion.mp4?v=2','poster-motion.jpg?v=1'],sticker:['leo-2026.mp4?v=2','poster.jpg?v=2']};
+const VERSIONS={
+  motion:{zh:['leo-2026-motion.mp4?v=2','poster-motion.jpg?v=1'],en:['leo-2026-motion-en.mp4?v=1','poster-motion-en.jpg?v=1']},
+  sticker:{zh:['leo-2026.mp4?v=2','poster.jpg?v=2']} // Chinese only
+};
 const player=document.getElementById('player');
 function pick(v){
   if(!VERSIONS[v])v='motion';
-  player.pause(); player.poster=VERSIONS[v][1]; player.src=VERSIONS[v][0];
+  const [src,poster]=VERSIONS[v][lang]||VERSIONS[v].zh;
+  if(player.getAttribute('src')!==src){player.pause(); player.poster=poster; player.src=src;}
   for(const k in VERSIONS)document.getElementById('v_'+k).classList.toggle('on',k===v);
   localStorage.setItem('leoRecapVersion',v);
 }
