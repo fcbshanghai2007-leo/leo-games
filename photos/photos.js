@@ -2,7 +2,13 @@
    date: year-month. tags: any of the keys of TAGS in frames.js, main one first.
    Optional: by:'leo' for photos Leo took, pos (which part to show), zh/en (a caption). */
 const PHOTOS = [
+  { src:'2026-12-27-laser.jpg', date:'2026-12', tags:['smile','play','together'], pos:'50% 60%', zh:'激光大战，笑到歪头！', en:'Laser battle, laughing sideways!' },
+  { src:'2026-12-27-sunset.jpg', date:'2026-12', tags:['play','together'], pos:'50% 45%', zh:'夕阳下面，围好围巾', en:'Wrapped up warm at sunset' },
+  { src:'2026-12-dinner.jpg', date:'2026-12', tags:['together','funny'], pos:'10% 70%', zh:'和朋友吃晚饭，歪着也要挥挥手', en:'Dinner with friends, waving sideways' },
   { src:'2026-12-24-christmas.jpg', date:'2026-12', tags:['party','smile'], pos:'50% 18%', zh:'2026 圣诞节，和小熊一起', en:'Christmas 2026 with little bear' },
+  { src:'2026-12-27-swing.jpg', date:'2026-12', tags:['play','together'], pos:'35% 50%', zh:'和朋友一起荡秋千', en:'On the swings with friends' },
+  { src:'2026-12-27-group.jpg', date:'2026-12', tags:['together'], pos:'40% 70%', zh:'大朋友小朋友，一起合个影', en:'Big friends and little friends, all together' },
+  { src:'2026-12-27-cafe.jpg', date:'2026-12', tags:['together','play'], pos:'15% 50%', zh:'玩累了，坐下来歇一歇', en:'Time for a rest after all that play' },
   { src:'2026-12-133.jpg', date:'2026-12', tags:['play'] },
   { src:'2026-12-480.jpg', date:'2026-12', tags:['smile'] },
   { src:'2026-12-482.jpg', date:'2026-12', tags:['moody'] },
