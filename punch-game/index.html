@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>小Leo打拳打怪兽</title>
 <style>
-/* Layout: a header row, the playing field (one canvas), and a bottom row with Dad's launch button. */
+/* Layout: a header row, the playing field (one canvas), and a bottom row with Mom's launch button. */
 :root{--ink:#1d2a44;--blue:#1f6fd1;--garnet:#b3124f;--yellow:#ffd23f;color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
@@ -61,23 +61,23 @@ footer{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;max-w
 /* ---------- words ---------- */
 const T={
  zh:{title:'小Leo打拳打怪兽',lang:'EN',
-  rules:['🥊 小Leo：点一下怪兽，就是打一拳！','👾 爸爸：按黄色按钮（或空格键）发射怪兽','👾 打到小怪兽 +1 分','⚡ 闪电怪兽：打到它的闪电 +50，打到它 +100','😵 被闪电打到 −1 分','⏱ 先打一分钟怪兽，再和爸爸一起打一分钟 BOSS！','❤️ 小Leo和爸爸各有 1000 滴血，打拳击机器可以加血','🏆 打败 BOSS 就过关，一共 50 关。每一关的 BOSS 不一样：妈妈、黑雾、刺刺、巨人……有的关一次来两三个！第 50 关是好多 BOSS 合体的超能 BOSS，打败它，黑洞游戏加 1000 颗星！'],
-  two:'👦👨 两个人一起玩',one:'👦 一个人玩（爸爸自动）',
+  rules:['🥊 小Leo：点一下怪兽，就是打一拳！','👾 妈妈：按黄色按钮（或空格键）发射怪兽','👾 打到小怪兽 +1 分','⚡ 闪电怪兽：打到它的闪电 +50，打到它 +100','😵 被闪电打到 −1 分','⏱ 先打一分钟怪兽，再和妈妈一起打一分钟 BOSS！','❤️ 小Leo和妈妈各有 1000 滴血，打拳击机器可以加血','🏆 打败 BOSS 就过关，一共 50 关。每一关的 BOSS 不一样：爸爸、黑雾、刺刺、巨人……有的关一次来两三个！第 50 关是好多 BOSS 合体的超能 BOSS，打败它，黑洞游戏加 1000 颗星！'],
+  two:'👦👩 两个人一起玩',one:'👦 一个人玩（妈妈自动）',
   tipLeo:'小Leo：点怪兽打拳 👊',tipBoss:'小Leo：打 BOSS、打子弹、打拳击机器补血！',
-  fire:'爸爸发射 👾',auto:'爸爸自动发射',out:'爸爸晕了 😵',
-  skip:'⏩ 打BOSS',pick:'选关：按箭头选第几关',beaten:'✅ 打败过',left:n=>`还有 ${n} 关的 BOSS 没打败，50 关全部打败才能拿 1000 颗星`,giantBoss:'巨人 BOSS 来了！',giantSub:'它一次连打两发子弹！',many:n=>`这一关一次来 ${n} 个！`,spikeBoss:'刺刺 BOSS 来了！',spikeSub:'它一次打两发子弹，小Leo和爸爸都要小心！',fogBoss:'黑雾 BOSS 来了！',fogSub:'被它的烟喷到，10 秒不能打！快把烟打掉！',smoked:'被烟喷到了！',
-  boss:'BOSS 来了！',bossSub:n=>`BOSS 有 ${n} 滴血，和爸爸一起打！`,sboss:'超能 BOSS 来了！',
+  fire:'妈妈发射 👾',auto:'妈妈自动发射',out:'妈妈晕了 😵',
+  skip:'⏩ 打BOSS',pick:'选关：按箭头选第几关',beaten:'✅ 打败过',left:n=>`还有 ${n} 关的 BOSS 没打败，50 关全部打败才能拿 1000 颗星`,giantBoss:'巨人 BOSS 来了！',giantSub:'它一次连打两发子弹！',many:n=>`这一关一次来 ${n} 个！`,spikeBoss:'刺刺 BOSS 来了！',spikeSub:'它一次打两发子弹，小Leo和妈妈都要小心！',fogBoss:'黑雾 BOSS 来了！',fogSub:'被它的烟喷到，10 秒不能打！快把烟打掉！',smoked:'被烟喷到了！',
+  boss:'BOSS 来了！',bossSub:n=>`BOSS 有 ${n} 滴血，和妈妈一起打！`,sboss:'超能 BOSS 来了！',
   lv:n=>`第 ${n} 关`,of:'共 50 关',clear:n=>`第 ${n} 关过关啦！🎉`,next:n=>`去第 ${n} 关`,retry:'再打一次这一关',restart:'从第 1 关重新开始',
   allwin:'50 关全部打完！超能 BOSS 被打败啦！🏆',gift:'黑洞游戏加了 1000 颗星 ⭐',gifted:'1000 颗星已经送过啦 ⭐',hole:'🕳️ 去玩黑洞游戏',
   lose:'BOSS 赢了，再来一次！',time:n=>`时间到！BOSS 还剩 ${n} 滴血`,
   score:'分',best:n=>`最高分：${n}`,shield:'盾',machine:'打两下补血'},
  en:{title:"Leo's Punch Game",lang:'中',
-  rules:['🥊 Leo: tap a monster to punch it!','👾 Dad: press the yellow button (or Space) to launch monsters','👾 Punch a little monster: +1','⚡ Lightning monster: punch its lightning +50, punch it +100','😵 Hit by lightning: −1','⏱ One minute of monsters, then one minute to beat the BOSS with Dad!','❤️ Leo and Dad have 1000 HP each. Punch the punching machines to heal','🏆 Beat the BOSS to clear the level. There are 50 levels. Each level has a different boss: Mom, Fog, Spike, Giant... and some levels send two or three at once! Level 50 is the SUPER BOSS, lots of bosses joined together. Beat it for 1000 stars in the black hole game!'],
-  two:'👦👨 Two players',one:'👦 One player (Dad on auto)',
+  rules:['🥊 Leo: tap a monster to punch it!','👾 Mom: press the yellow button (or Space) to launch monsters','👾 Punch a little monster: +1','⚡ Lightning monster: punch its lightning +50, punch it +100','😵 Hit by lightning: −1','⏱ One minute of monsters, then one minute to beat the BOSS with Mom!','❤️ Leo and Mom have 1000 HP each. Punch the punching machines to heal','🏆 Beat the BOSS to clear the level. There are 50 levels. Each level has a different boss: Dad, Fog, Spike, Giant... and some levels send two or three at once! Level 50 is the SUPER BOSS, lots of bosses joined together. Beat it for 1000 stars in the black hole game!'],
+  two:'👦👩 Two players',one:'👦 One player (Mom on auto)',
   tipLeo:'Leo: tap monsters to punch 👊',tipBoss:'Leo: punch the BOSS, the bullets, and the punching machines to heal!',
-  fire:'Dad: launch 👾',auto:'Dad launches by himself',out:'Dad is dizzy 😵',
-  skip:'⏩ BOSS',pick:'Pick a level with the arrows',beaten:'✅ beaten',left:n=>`${n} bosses are still not beaten. Beat all 50 to get the 1000 stars`,giantBoss:'Here comes the GIANT BOSS!',giantSub:'It shoots two bullets in a row!',many:n=>`${n} of them at once!`,spikeBoss:'Here comes the SPIKE BOSS!',spikeSub:'It shoots two bullets at once. Watch out, Leo and Dad!',fogBoss:'Here comes the FOG BOSS!',fogSub:'Its smoke stops you for 10 seconds. Punch the smoke away!',smoked:'Smoked!',
-  boss:'Here comes the BOSS!',bossSub:n=>`The BOSS has ${n} HP. Beat it with Dad!`,sboss:'Here comes the SUPER BOSS!',
+  fire:'Mom: launch 👾',auto:'Mom launches by himself',out:'Mom is dizzy 😵',
+  skip:'⏩ BOSS',pick:'Pick a level with the arrows',beaten:'✅ beaten',left:n=>`${n} bosses are still not beaten. Beat all 50 to get the 1000 stars`,giantBoss:'Here comes the GIANT BOSS!',giantSub:'It shoots two bullets in a row!',many:n=>`${n} of them at once!`,spikeBoss:'Here comes the SPIKE BOSS!',spikeSub:'It shoots two bullets at once. Watch out, Leo and Mom!',fogBoss:'Here comes the FOG BOSS!',fogSub:'Its smoke stops you for 10 seconds. Punch the smoke away!',smoked:'Smoked!',
+  boss:'Here comes the BOSS!',bossSub:n=>`The BOSS has ${n} HP. Beat it with Mom!`,sboss:'Here comes the SUPER BOSS!',
   lv:n=>`Level ${n}`,of:'50 levels',clear:n=>`Level ${n} cleared! 🎉`,next:n=>`Go to level ${n}`,retry:'Try this level again',restart:'Start again from level 1',
   allwin:'All 50 levels done! You beat the SUPER BOSS! 🏆',gift:'1000 stars added to the black hole game ⭐',gifted:'The 1000 stars were already given ⭐',hole:'🕳️ Play the black hole game',
   lose:'The BOSS won. Try again!',time:n=>`Time's up! The BOSS has ${n} HP left`,
@@ -114,22 +114,23 @@ function beep(f,d=.09,type='square',v=.12){
 }
 
 /* ---------- game state ---------- */
+/* Mom plays next to Leo and Dad is the boss. In the code the teammate is still called `dad` and the face boss `mom`. */
 const LEVELS=50,ROUND=60;
 const G={level:Math.min(LEVELS,Math.max(1,+LS.get('leoPunchLevel')||1)),mode:'menu',solo:false,time:0,score:0,monsters:[],bolts:[],bombs:[],smokes:[],shots:[],fx:[],
   leo:{hp:1000,glove:null,hurt:0},dad:{hp:1000,shield:0,cd:0,hurt:0,auto:0},
   boss:null,mach:[0,0],machHit:[0,0],shake:0,inter:0,result:''};
 window.G=G;
-/* Leo and Dad have 1000 HP. A bullet takes 10 (50 from the super boss), a punching machine gives 10 per punch. */
+/* Leo and Mom have 1000 HP. A bullet takes 10 (50 from the super boss), a punching machine gives 10 per punch. */
 /* levels 2, 5, 8...: the fog boss (big eyes, black fog armour, smoke pipes). Its smoke stops you for 10 seconds. */
 const FOG=10,KINDS=['giant','mom','fog','spike'];
-/* which boss a level has: 1 Mom, 2 Fog, 3 Spike, then Giant, Mom, Fog, Spike in turn; 50 is the super boss.
+/* which boss a level has: 1 Dad, 2 Fog, 3 Spike, then Giant, Dad, Fog, Spike in turn; 50 is the super boss.
    From level 4 each level tints its boss a different colour, and some levels send 2 or 3 at once (they share the 100 HP). */
 const kind=()=>G.level>=LEVELS?'super':G.level<=3?['mom','fog','spike'][G.level-1]:KINDS[(G.level-4)%4];
 const isFog=()=>kind()==='fog',isGiant=()=>kind()==='giant';
 const bossCount=()=>G.level<4||G.level>=LEVELS?1:G.level%10===9?3:G.level%5===4?2:1;
 const bossR=()=>({super:120,fog:bossCount()>1?95:150,giant:95,spike:80,mom:78})[kind()];
 const bodies=()=>[G.boss,...G.boss.extra];
-/* every third level: the spike boss, a giant spiky monster that shoots at Leo and Dad together */
+/* every third level: the spike boss, a giant spiky monster that shoots at Leo and Mom together */
 const isSpike=()=>kind()==='spike';
 const isSuper=()=>G.level>=LEVELS,maxHp=()=>1000,unit=()=>isSuper()?50:10,bossMax=()=>isSuper()?300:100,bossTime=()=>isSuper()?180:ROUND;
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -194,7 +195,7 @@ function ui(){
   f.disabled=G.solo||(G.mode!=='p1'&&G.mode!=='p2')||(boss&&(G.dad.hp<=0||G.dad.fog>0));
 }
 
-/* ---------- Dad launches ---------- */
+/* ---------- Mom launches ---------- */
 function launch(){
   const d=G.dad,p=dadPos();
   if(d.cd>0)return;
@@ -431,8 +432,8 @@ function draw(){
       else if(kd==='spike'){monster(o.x,o.y,80,'#d01030',false);ctx.restore();emo('👑',o.x,o.y-108,56);}
       else if(kd==='giant'){giant(o.x,o.y);ctx.restore();}
       else{
-        if(sup){face(IMG.mom,o.x-88,o.y+18,96,wob-.35);face(IMG.mom,o.x+88,o.y+18,96,wob+.35);}
-        const fh=face(IMG.mom,o.x,o.y,sup?150:118,wob);ctx.restore();
+        if(sup){face(IMG.dad,o.x-88,o.y+18,96,wob-.35);face(IMG.dad,o.x+88,o.y+18,96,wob+.35);}
+        const fh=face(IMG.dad,o.x,o.y,sup?150:118,wob);ctx.restore();
         emo('👑',o.x,o.y-fh/2-8,sup?70:54);emo(sup?'⚡':'💢',o.x+62,o.y-fh/2+22,sup?44:30);if(sup)emo('⚡',o.x-62,o.y-fh/2+22,44);}
     }
     /* boss HP bar */
@@ -453,7 +454,7 @@ function draw(){
   for(const o of G.smokes)cloud(o.x,o.y,34,.92);
 
   person(IMG.leo,lp,'#1f6fd1',L.hurt,false);
-  person(IMG.dad,dp,'#b3124f',D.hurt,G.boss&&D.hp<=0);
+  person(IMG.mom,dp,'#b3124f',D.hurt,G.boss&&D.hp<=0);
   if(G.boss){
     hearts(lp,L.hp);hearts(dp,D.hp);
     for(const[q,pp]of[[L,lp],[D,dp]])if(q.fog>0){cloud(pp.x,pp.y-50,70,.8);text('💨 '+Math.ceil(q.fog),pp.x,pp.y-50,40);}
