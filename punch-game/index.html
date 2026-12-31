@@ -118,9 +118,9 @@ function beep(f,d=.09,type='square',v=.12){
 const LEVELS=50,ROUND=60;
 const G={level:Math.min(LEVELS,Math.max(1,+LS.get('leoPunchLevel')||1)),mode:'menu',solo:false,time:0,score:0,monsters:[],bolts:[],bombs:[],smokes:[],shots:[],fx:[],
   leo:{hp:1000,glove:null,hurt:0},dad:{hp:1000,shield:0,cd:0,hurt:0,auto:0},
-  boss:null,mach:[0,0],machHit:[0,0],shake:0,inter:0,result:''};
+  boss:null,mach:[0,0],machHit:[0,0],machCd:[0,0],shake:0,inter:0,result:''};
 window.G=G;
-/* Leo and Mom have 1000 HP. A bullet takes 10 (50 from the super boss), a punching machine gives 10 per punch. */
+/* Leo and his teammate have 1000 HP. A bullet takes 50 (100 from the super boss). A punching machine gives 20 for two punches, then rests for 3 seconds. */
 /* levels 2, 5, 8...: the fog boss (big eyes, black fog armour, smoke pipes). Its smoke stops you for 10 seconds. */
 const FOG=10,KINDS=['giant','mom','fog','spike'];
 /* which boss a level has: 1 Dad, 2 Fog, 3 Spike, then Giant, Dad, Fog, Spike in turn; 50 is the super boss.
@@ -132,13 +132,13 @@ const bossR=()=>({super:120,fog:bossCount()>1?95:150,giant:95,spike:80,mom:78})[
 const bodies=()=>[G.boss,...G.boss.extra];
 /* every third level: the spike boss, a giant spiky monster that shoots at Leo and Mom together */
 const isSpike=()=>kind()==='spike';
-const isSuper=()=>G.level>=LEVELS,maxHp=()=>1000,unit=()=>isSuper()?50:10,bossMax=()=>isSuper()?300:100,bossTime=()=>isSuper()?180:ROUND;
+const isSuper=()=>G.level>=LEVELS,maxHp=()=>1000,unit=()=>10,dmg=()=>isSuper()?100:50,REST=3,bossMax=()=>isSuper()?300:100,bossTime=()=>isSuper()?180:ROUND;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const EMO=['#8e5bff','#ff5a68','#2fbf71','#ff8a1f','#19b5c8'];/* monster colours */
 function pop(x,y,txt,col='#fff'){G.fx.push({x,y,txt,col,t:0});}
 
 function start(solo){
-  Object.assign(G,{gift:false,mode:'p1',solo,time:ROUND,score:0,monsters:[],bolts:[],bombs:[],smokes:[],shots:[],fx:[],boss:null,mach:[0,0],machHit:[0,0],result:''});
+  Object.assign(G,{gift:false,mode:'p1',solo,time:ROUND,score:0,monsters:[],bolts:[],bombs:[],smokes:[],shots:[],fx:[],boss:null,mach:[0,0],machHit:[0,0],machCd:[0,0],result:''});
   G.leo={hp:maxHp(),glove:null,hurt:0,fog:0};G.dad={hp:maxHp(),shield:0,cd:0,hurt:0,auto:.5,fog:0};
   $('over').hidden=true;ui();beep(660,.15,'triangle');
 }
@@ -237,10 +237,11 @@ function punch(x,y){
     if(hb){hitBoss(1,hb.x,hb.y-60);beep(700,.08,'triangle');return;}
     const mp=machPos();
     for(let j=0;j<2;j++)if(near(mp[j],58)){
+      if(G.machCd[j]>0){beep(120,.05);return;}
       G.machHit[j]=.2;beep(400+G.mach[j]*150,.08,'triangle');
       if(++G.mach[j]>=2){
         G.mach[j]=0;const L=G.leo,D=G.dad;
-        const M=maxHp(),u=unit();
+        G.machCd[j]=REST;const M=maxHp(),u=unit();
         if(D.hp<=M*.3){D.hp=Math.min(M,D.hp+u);L.hp=Math.min(M,L.hp+u);pop(dadPos().x,dadPos().y-150,'+'+u+' ❤️','#7dffa0');pop(leoPos().x,leoPos().y-150,'+'+u+' ❤️','#7dffa0');ui();}
         else{L.hp=Math.min(M,L.hp+2*u);pop(leoPos().x,leoPos().y-150,'+'+2*u+' ❤️','#7dffa0');}
         beep(880,.15,'sine');
@@ -259,7 +260,7 @@ function update(dt){
   if(L.glove&&(L.glove.t-=dt)<=0)L.glove=null;
   L.hurt=Math.max(0,L.hurt-dt);D.hurt=Math.max(0,D.hurt-dt);
   if(G.mode==='p2'){const was=D.fog>0;L.fog=Math.max(0,L.fog-dt);D.fog=Math.max(0,D.fog-dt);if(was&&D.fog<=0)ui();}D.cd=Math.max(0,D.cd-dt);
-  for(let j=0;j<2;j++)G.machHit[j]=Math.max(0,G.machHit[j]-dt);
+  for(let j=0;j<2;j++){G.machHit[j]=Math.max(0,G.machHit[j]-dt);G.machCd[j]=Math.max(0,G.machCd[j]-dt);}
   if(G.mode==='inter'){if((G.inter-=dt)<=0){G.mode='p2';G.time=bossTime();ui();}return;}
   if(G.mode!=='p1'&&G.mode!=='p2')return;
   G.time-=dt;
@@ -317,9 +318,9 @@ function update(dt){
     for(const o of G.bombs){
       o.p+=dt/1.2;o.x=o.x0+(o.tx-o.x0)*o.p;o.y=o.y0+(o.ty-o.y0)*o.p;
       if(o.p>=1){o.dead=1;G.fx.push({x:o.tx,y:o.ty,boom:1,t:0});G.shake=.2;beep(90,.25,'sawtooth');
-        if(o.who==='leo'){L.hp=Math.max(0,L.hp-unit());L.hurt=.4;pop(lp.x,lp.y-150,'−'+unit()+' ❤️','#ff5a68');}
+        if(o.who==='leo'){L.hp=Math.max(0,L.hp-dmg());L.hurt=.4;pop(lp.x,lp.y-150,'−'+dmg()+' ❤️','#ff5a68');}
         else if(D.shield>0){D.shield--;pop(dp.x,dp.y-150,'🛡️','#fff');}
-        else if(D.hp>0){D.hp=Math.max(0,D.hp-unit());D.hurt=.4;pop(dp.x,dp.y-150,'−'+unit()+' ❤️','#ff5a68');if(D.hp<=0)ui();}
+        else if(D.hp>0){D.hp=Math.max(0,D.hp-dmg());D.hurt=.4;pop(dp.x,dp.y-150,'−'+dmg()+' ❤️','#ff5a68');if(D.hp<=0)ui();}
       }
     }
     G.bombs=G.bombs.filter(o=>!o.dead);
@@ -421,7 +422,7 @@ function draw(){
     for(let j=0;j<2;j++){const m=mp[j],s=G.machHit[j]>0?rnd(-8,8):0;
       ctx.fillStyle='#1d2a44';ctx.fillRect(m.x-5,m.y-95,10,40);
       ctx.fillStyle='#e23c4f';ctx.strokeStyle='#1d2a44';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(m.x-32+s,m.y-58,64,112,28);ctx.fill();ctx.stroke();
-      emo('🥊',m.x+s,m.y-18,34);text(G.mach[j]+'/2',m.x+s,m.y+26,22);}
+      emo('🥊',m.x+s,m.y-18,34);text(G.machCd[j]>0?'💤 '+Math.ceil(G.machCd[j]):G.mach[j]+'/2',m.x+s,m.y+26,22,G.machCd[j]>0?'#bbb':'#fff');}
     text(t().machine,8,mp[0].y-112,18,'#ffe14d','left');
     /* boss */
     const wob=Math.sin(performance.now()/90)*.08,kd=kind(),sup=kd==='super';
