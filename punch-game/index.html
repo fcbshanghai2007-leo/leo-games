@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>小Leo打拳打怪兽</title>
+<style>
+/* Layout: a header row, the playing field (one canvas), and a bottom row with Dad's launch button. */
+:root{--ink:#1d2a44;--blue:#1f6fd1;--garnet:#b3124f;--yellow:#ffd23f;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;background:#10173a;color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+header{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;color:#fff}
+header h1{flex:1;margin:0;font-size:clamp(17px,5vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb{flex:none;min-width:44px;height:44px;border-radius:22px;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+  display:flex;align-items:center;justify-content:center;font-size:18px;text-decoration:none;color:var(--ink);padding:0 8px;cursor:pointer;font-family:inherit}
+.rb[hidden]{display:none}
+#wrap{flex:1;min-height:0;position:relative;display:flex;justify-content:center}
+canvas{display:block;height:100%;touch-action:none;border-radius:16px;cursor:pointer}
+footer{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;max-width:640px;width:100%;margin:0 auto}
+#tip{flex:1;color:#fff;font-size:15px;line-height:1.3}
+#fire{flex:none;min-width:150px;min-height:64px;border-radius:20px;border:4px solid var(--ink);background:var(--yellow);box-shadow:0 5px 0 var(--ink);
+  font:700 19px/1.1 inherit;font-family:inherit;color:var(--ink);cursor:pointer;touch-action:manipulation}
+#fire:active,#fire.down{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+#fire:disabled{filter:grayscale(1);opacity:.6}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(16,23,58,.72);z-index:2}
+#over[hidden]{display:none}
+.card{background:#fff;border:4px solid var(--ink);border-radius:22px;box-shadow:0 6px 0 var(--ink);padding:16px 18px;max-width:440px;width:100%;max-height:100%;overflow:auto;text-align:center}
+.card h2{margin:0 0 8px;font-size:26px;color:var(--garnet)}
+.card ul{margin:0 0 12px;padding:0;list-style:none;text-align:left;font-size:15px;line-height:1.55}
+.card .big{font-size:44px;font-weight:800;color:var(--blue);margin:4px 0}
+.card p{margin:6px 0;font-size:16px}
+.go{display:block;width:100%;min-height:56px;margin-top:10px;border-radius:18px;border:4px solid var(--ink);box-shadow:0 4px 0 var(--ink);
+  font:700 19px/1.2 inherit;font-family:inherit;color:#fff;background:var(--blue);cursor:pointer}
+.go.b{background:var(--garnet)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <a class="rb" href="../" aria-label="回乐园 / Home">🏠</a>
+  <h1 id="title"></h1>
+  <button class="rb" id="skip" type="button" hidden style="background:#ffd23f;font-weight:700;font-size:15px;white-space:nowrap"></button>
+  <button class="rb" id="snd" type="button" aria-label="声音 / Sound">🔊</button>
+  <button class="rb" id="lang" type="button"></button>
+</header>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="over"><div class="card" id="card"></div></div>
+</div>
+<footer>
+  <div id="tip"></div>
+  <button id="fire" type="button"></button>
+</footer>
+
+<script>
+'use strict';
+/* ---------- words ---------- */
+const T={
+ zh:{title:'小Leo打拳打怪兽',lang:'EN',
+  rules:['🥊 小Leo：点一下怪兽，就是打一拳！','👾 爸爸：按黄色按钮（或空格键）发射怪兽','👾 打到小怪兽 +1 分','⚡ 闪电怪兽：打到它的闪电 +50，打到它 +100','😵 被闪电打到 −1 分','⏱ 先打一分钟怪兽，再和爸爸一起打一分钟 BOSS！','❤️ 小Leo和爸爸各有 1000 滴血，打拳击机器可以加血','🏆 打败 BOSS 就过关，一共 50 关。每一关的 BOSS 不一样：妈妈、黑雾、刺刺、巨人……有的关一次来两三个！第 50 关是好多 BOSS 合体的超能 BOSS，打败它，黑洞游戏加 1000 颗星！'],
+  two:'👦👨 两个人一起玩',one:'👦 一个人玩（爸爸自动）',
+  tipLeo:'小Leo：点怪兽打拳 👊',tipBoss:'小Leo：打 BOSS、打子弹、打拳击机器补血！',
+  fire:'爸爸发射 👾',auto:'爸爸自动发射',out:'爸爸晕了 😵',
+  skip:'⏩ 打BOSS',pick:'选关：按箭头选第几关',beaten:'✅ 打败过',left:n=>`还有 ${n} 关的 BOSS 没打败，50 关全部打败才能拿 1000 颗星`,giantBoss:'巨人 BOSS 来了！',giantSub:'它一次连打两发子弹！',many:n=>`这一关一次来 ${n} 个！`,spikeBoss:'刺刺 BOSS 来了！',spikeSub:'它一次打两发子弹，小Leo和爸爸都要小心！',fogBoss:'黑雾 BOSS 来了！',fogSub:'被它的烟喷到，10 秒不能打！快把烟打掉！',smoked:'被烟喷到了！',
+  boss:'BOSS 来了！',bossSub:n=>`BOSS 有 ${n} 滴血，和爸爸一起打！`,sboss:'超能 BOSS 来了！',
+  lv:n=>`第 ${n} 关`,of:'共 50 关',clear:n=>`第 ${n} 关过关啦！🎉`,next:n=>`去第 ${n} 关`,retry:'再打一次这一关',restart:'从第 1 关重新开始',
+  allwin:'50 关全部打完！超能 BOSS 被打败啦！🏆',gift:'黑洞游戏加了 1000 颗星 ⭐',gifted:'1000 颗星已经送过啦 ⭐',hole:'🕳️ 去玩黑洞游戏',
+  lose:'BOSS 赢了，再来一次！',time:n=>`时间到！BOSS 还剩 ${n} 滴血`,
+  score:'分',best:n=>`最高分：${n}`,shield:'盾',machine:'打两下补血'},
+ en:{title:"Leo's Punch Game",lang:'中',
+  rules:['🥊 Leo: tap a monster to punch it!','👾 Dad: press the yellow button (or Space) to launch monsters','👾 Punch a little monster: +1','⚡ Lightning monster: punch its lightning +50, punch it +100','😵 Hit by lightning: −1','⏱ One minute of monsters, then one minute to beat the BOSS with Dad!','❤️ Leo and Dad have 1000 HP each. Punch the punching machines to heal','🏆 Beat the BOSS to clear the level. There are 50 levels. Each level has a different boss: Mom, Fog, Spike, Giant... and some levels send two or three at once! Level 50 is the SUPER BOSS, lots of bosses joined together. Beat it for 1000 stars in the black hole game!'],
+  two:'👦👨 Two players',one:'👦 One player (Dad on auto)',
+  tipLeo:'Leo: tap monsters to punch 👊',tipBoss:'Leo: punch the BOSS, the bullets, and the punching machines to heal!',
+  fire:'Dad: launch 👾',auto:'Dad launches by himself',out:'Dad is dizzy 😵',
+  skip:'⏩ BOSS',pick:'Pick a level with the arrows',beaten:'✅ beaten',left:n=>`${n} bosses are still not beaten. Beat all 50 to get the 1000 stars`,giantBoss:'Here comes the GIANT BOSS!',giantSub:'It shoots two bullets in a row!',many:n=>`${n} of them at once!`,spikeBoss:'Here comes the SPIKE BOSS!',spikeSub:'It shoots two bullets at once. Watch out, Leo and Dad!',fogBoss:'Here comes the FOG BOSS!',fogSub:'Its smoke stops you for 10 seconds. Punch the smoke away!',smoked:'Smoked!',
+  boss:'Here comes the BOSS!',bossSub:n=>`The BOSS has ${n} HP. Beat it with Dad!`,sboss:'Here comes the SUPER BOSS!',
+  lv:n=>`Level ${n}`,of:'50 levels',clear:n=>`Level ${n} cleared! 🎉`,next:n=>`Go to level ${n}`,retry:'Try this level again',restart:'Start again from level 1',
+  allwin:'All 50 levels done! You beat the SUPER BOSS! 🏆',gift:'1000 stars added to the black hole game ⭐',gifted:'The 1000 stars were already given ⭐',hole:'🕳️ Play the black hole game',
+  lose:'The BOSS won. Try again!',time:n=>`Time's up! The BOSS has ${n} HP left`,
+  score:'points',best:n=>`Best: ${n}`,shield:'shield',machine:'2 punches = heal'}
+};
+/* saving must never stop the game, even where the browser has no storage */
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lang=LS.get('leoLang')==='en'?'en':'zh';
+const t=()=>T[lang];
+const $=id=>document.getElementById(id);
+
+/* ---------- canvas ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
+const W=600;let H=900,k=1;
+function fit(){
+  const r=wrap.getBoundingClientRect();
+  const cw=Math.min(r.width,r.height*.8),dpr=Math.min(devicePixelRatio||1,2.5);
+  H=Math.round(W*r.height/cw);
+  cv.style.width=cw+'px';cv.width=Math.round(cw*dpr);cv.height=Math.round(r.height*dpr);k=cv.width/W;
+}
+addEventListener('resize',fit);
+const leoPos=()=>({x:170,y:H-150}),dadPos=()=>({x:455,y:H-150});
+const machPos=()=>[{x:50,y:H-170},{x:310,y:H-170}];
+
+/* ---------- pictures & sound ---------- */
+const IMG={};for(const n of['leo','dad','mom']){IMG[n]=new Image();IMG[n].src=n+'.webp';}
+let sound=LS.get('leoPunchSound')!=='off',ac=null;
+function beep(f,d=.09,type='square',v=.12){
+  if(!sound)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}
+}
+
+/* ---------- game state ---------- */
+const LEVELS=50,ROUND=60;
+const G={level:Math.min(LEVELS,Math.max(1,+LS.get('leoPunchLevel')||1)),mode:'menu',solo:false,time:0,score:0,monsters:[],bolts:[],bombs:[],smokes:[],shots:[],fx:[],
+  leo:{hp:1000,glove:null,hurt:0},dad:{hp:1000,shield:0,cd:0,hurt:0,auto:0},
+  boss:null,mach:[0,0],machHit:[0,0],shake:0,inter:0,result:''};
+window.G=G;
+/* Leo and Dad have 1000 HP. A bullet takes 10 (50 from the super boss), a punching machine gives 10 per punch. */
+/* levels 2, 5, 8...: the fog boss (big eyes, black fog armour, smoke pipes). Its smoke stops you for 10 seconds. */
+const FOG=10,KINDS=['giant','mom','fog','spike'];
+/* which boss a level has: 1 Mom, 2 Fog, 3 Spike, then Giant, Mom, Fog, Spike in turn; 50 is the super boss.
+   From level 4 each level tints its boss a different colour, and some levels send 2 or 3 at once (they share the 100 HP). */
+const kind=()=>G.level>=LEVELS?'super':G.level<=3?['mom','fog','spike'][G.level-1]:KINDS[(G.level-4)%4];
+const isFog=()=>kind()==='fog',isGiant=()=>kind()==='giant';
+const bossCount=()=>G.level<4||G.level>=LEVELS?1:G.level%10===9?3:G.level%5===4?2:1;
+const bossR=()=>({super:120,fog:bossCount()>1?95:150,giant:95,spike:80,mom:78})[kind()];
+const bodies=()=>[G.boss,...G.boss.extra];
+/* every third level: the spike boss, a giant spiky monster that shoots at Leo and Dad together */
+const isSpike=()=>kind()==='spike';
+const isSuper=()=>G.level>=LEVELS,maxHp=()=>1000,unit=()=>isSuper()?50:10,bossMax=()=>isSuper()?300:100,bossTime=()=>isSuper()?180:ROUND;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const EMO=['#8e5bff','#ff5a68','#2fbf71','#ff8a1f','#19b5c8'];/* monster colours */
+function pop(x,y,txt,col='#fff'){G.fx.push({x,y,txt,col,t:0});}
+
+function start(solo){
+  Object.assign(G,{gift:false,mode:'p1',solo,time:ROUND,score:0,monsters:[],bolts:[],bombs:[],smokes:[],shots:[],fx:[],boss:null,mach:[0,0],machHit:[0,0],result:''});
+  G.leo={hp:maxHp(),glove:null,hurt:0,fog:0};G.dad={hp:maxHp(),shield:0,cd:0,hurt:0,auto:.5,fog:0};
+  $('over').hidden=true;ui();beep(660,.15,'triangle');
+}
+function toBoss(){
+  G.mode='inter';G.inter=kind()==='mom'?2.6:4;G.monsters=[];G.bolts=[];
+  G.boss={x:W/2,y:190,tx:W/2,ty:190,hp:bossMax(),pause:0,bombT:1.5,smokeT:4,hit:0,extra:[]};
+  for(let i=1;i<bossCount();i++){const x=i===1?130:W-130;G.boss.extra.push({x,y:250,tx:x,ty:250,pause:.3*i});}
+  beep(180,.5,'sawtooth');ui();
+}
+/* which levels have been beaten: any level can be picked, the 1000 stars need all 50 */
+function beaten(){try{return new Set(JSON.parse(LS.get('leoPunchCleared'))||[])}catch(e){return new Set()}}
+function picker(){
+  const b=(d,l)=>`<button class="rb" type="button" data-go="lv" data-d="${d}" style="font-weight:700;font-size:16px">${l}</button>`;
+  return `<div style="background:#fff3b8;border:3px solid #1d2a44;border-radius:16px;padding:6px 6px 10px;margin:4px 0 10px"><div style="font-weight:700;font-size:15px;margin-bottom:4px">👇 ${t().pick}</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:6px">${b(-10,'−10')}${b(-1,'◀')}
+    <b style="min-width:112px;font-size:20px;line-height:1.2">${t().lv(G.level)}<br><small style="font-size:12px;font-weight:400">${beaten().has(G.level)?t().beaten:t().of}</small></b>${b(1,'▶')}${b(10,'+10')}</div></div>`;
+}
+function pickBtn(){return picker();}
+function buttons(){return `<button class="go" data-go="two">${t().two}</button><button class="go b" data-go="one">${t().one}</button>`;}
+function end(result,again){
+  G.mode='end';G.result=result;
+  const best=Math.max(G.score,+LS.get('leoPunchBest')||0);LS.set('leoPunchBest',best);
+  let msg,extra='',extra0='';
+  if(result==='win'&&!again){const d=beaten();d.add(G.level);LS.set('leoPunchCleared',JSON.stringify([...d]));}
+  if(result==='win'&&isSuper()){
+    msg=t().allwin;
+    const left=LEVELS-beaten().size;
+    if(left>0)extra0=`<p><b>${t().left(left)}</b></p>`;
+    else if(!again&&!LS.get('leoPunchGift')){
+      LS.set('leoHoleStars',(+LS.get('leoHoleStars')||0)+1000);LS.set('leoPunchGift','1');G.gift=true;
+    }
+    extra=(extra0||`<p><b>${G.gift?t().gift:t().gifted}</b></p>`)+`<a class="go" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#5b2fc9" href="../black-hole-game/">${t().hole}</a>
+      <button class="go b" data-go="restart">${t().restart}</button>`;
+  }else if(result==='win'){
+    if(!again){G.cleared=G.level;G.level++;LS.set('leoPunchLevel',G.level);}
+    msg=t().clear(G.cleared);extra=`<p>${t().next(G.level)}</p>`+buttons()+pickBtn();
+  }else{msg=result==='lose'?t().lose:t().time(G.boss.hp);extra=`<p>${t().retry}</p>`+buttons()+pickBtn();}
+  $('card').innerHTML=`<h2>${msg}</h2><div class="big">${G.score} ${t().score}</div><p>${t().best(best)}</p>${extra}`;
+  $('over').hidden=false;ui();if(!again)beep(result==='win'?880:220,.4,'triangle');
+}
+function menu(){
+  G.mode='menu';
+  $('card').innerHTML=`<h2>${t().title}</h2>${picker()}<ul>${t().rules.map(r=>`<li>${r}</li>`).join('')}</ul>${buttons()}`;
+  $('over').hidden=false;ui();
+}
+function ui(){
+  document.documentElement.lang=lang;document.title=t().title;
+  $('title').textContent=t().title;$('lang').textContent=t().lang;$('snd').textContent=sound?'🔊':'🔇';
+  const boss=G.mode==='p2'||G.mode==='inter';
+  $('tip').textContent=boss?t().tipBoss:t().tipLeo;
+  $('skip').textContent=t().skip;$('skip').hidden=G.mode!=='p1';
+  const f=$('fire');
+  f.textContent=G.solo?t().auto:(boss&&G.dad.hp<=0?t().out:boss&&G.dad.fog>0?'💨 '+t().smoked:t().fire);
+  f.disabled=G.solo||(G.mode!=='p1'&&G.mode!=='p2')||(boss&&(G.dad.hp<=0||G.dad.fog>0));
+}
+
+/* ---------- Dad launches ---------- */
+function launch(){
+  const d=G.dad,p=dadPos();
+  if(d.cd>0)return;
+  if(G.mode==='p1'){
+    if(G.monsters.length>=10)return;
+    const z=Math.random()<.18;
+    G.monsters.push({x:p.x,y:p.y-90,vx:rnd(-160,160),vy:rnd(-260,-180),z,emo:EMO[Math.random()*EMO.length|0],turn:rnd(.4,1),shoot:rnd(1.2,2.2),r:z?44:38});
+    d.cd=.3;beep(z?520:330,.07);
+  }else if(G.mode==='p2'&&d.hp>0&&d.fog<=0){
+    const b=G.boss,z=Math.random()<.2,dx=b.x-p.x,dy=b.y-(p.y-90),l=Math.hypot(dx,dy)||1,v=760;
+    G.shots.push({x:p.x,y:p.y-90,vx:dx/l*v,vy:dy/l*v,z,emo:EMO[Math.random()*EMO.length|0]});
+    d.cd=.4;beep(z?520:330,.07);
+  }
+}
+
+/* ---------- Leo punches ---------- */
+function hitBoss(n,x,y){
+  const b=G.boss;b.hp=Math.max(0,b.hp-n);b.hit=.15;G.score+=n;pop(x,y,'−'+n,'#ff5a68');G.shake=.12;
+}
+function punch(x,y){
+  if(G.mode!=='p1'&&G.mode!=='p2')return;
+  if(G.mode==='p2'&&G.leo.fog>0){beep(120,.05);return;}
+  G.leo.glove={x,y,t:.2};
+  const near=(o,r)=>Math.hypot(o.x-x,o.y-y)<r;
+  if(G.mode==='p1'){
+    let i=G.bolts.findIndex(b=>near(b,46));
+    if(i>=0){const b=G.bolts.splice(i,1)[0];G.score+=50;pop(b.x,b.y,'+50','#ffe14d');beep(990,.12,'triangle');return;}
+    i=G.monsters.findIndex(m=>near(m,m.r+18));
+    if(i>=0){const m=G.monsters.splice(i,1)[0];const n=m.z?100:1;G.score+=n;pop(m.x,m.y,'+'+n,m.z?'#ffe14d':'#fff');G.fx.push({x:m.x,y:m.y,boom:1,t:0});beep(m.z?1200:700,.1,'triangle');return;}
+    /* a miss: monsters close by jump away */
+    for(const m of G.monsters)if(near(m,150)){const dx=m.x-x,dy=m.y-y,l=Math.hypot(dx,dy)||1;m.vx=dx/l*330;m.vy=dy/l*330;m.turn=.35;}
+    beep(160,.05);
+  }else{
+    let i=G.bombs.findIndex(b=>b.p>=0&&near(b,50));
+    if(i>=0){const b=G.bombs.splice(i,1)[0];pop(b.x,b.y,'💨');G.fx.push({x:b.x,y:b.y,boom:1,t:0});beep(500,.08,'triangle');return;}
+    i=G.smokes.findIndex(b=>near(b,56));
+    if(i>=0){const b=G.smokes.splice(i,1)[0];pop(b.x,b.y,'👊');beep(500,.08,'triangle');return;}
+    const hb=bodies().find(o=>near(o,bossR()));
+    if(hb){hitBoss(1,hb.x,hb.y-60);beep(700,.08,'triangle');return;}
+    const mp=machPos();
+    for(let j=0;j<2;j++)if(near(mp[j],58)){
+      G.machHit[j]=.2;beep(400+G.mach[j]*150,.08,'triangle');
+      if(++G.mach[j]>=2){
+        G.mach[j]=0;const L=G.leo,D=G.dad;
+        const M=maxHp(),u=unit();
+        if(D.hp<=M*.3){D.hp=Math.min(M,D.hp+u);L.hp=Math.min(M,L.hp+u);pop(dadPos().x,dadPos().y-150,'+'+u+' ❤️','#7dffa0');pop(leoPos().x,leoPos().y-150,'+'+u+' ❤️','#7dffa0');ui();}
+        else{L.hp=Math.min(M,L.hp+2*u);pop(leoPos().x,leoPos().y-150,'+'+2*u+' ❤️','#7dffa0');}
+        beep(880,.15,'sine');
+      }
+      return;
+    }
+    beep(160,.05);
+  }
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  for(const f of G.fx)f.t+=dt;G.fx=G.fx.filter(f=>f.t<(f.boom?.3:.9));
+  G.shake=Math.max(0,G.shake-dt);
+  const L=G.leo,D=G.dad;
+  if(L.glove&&(L.glove.t-=dt)<=0)L.glove=null;
+  L.hurt=Math.max(0,L.hurt-dt);D.hurt=Math.max(0,D.hurt-dt);
+  if(G.mode==='p2'){const was=D.fog>0;L.fog=Math.max(0,L.fog-dt);D.fog=Math.max(0,D.fog-dt);if(was&&D.fog<=0)ui();}D.cd=Math.max(0,D.cd-dt);
+  for(let j=0;j<2;j++)G.machHit[j]=Math.max(0,G.machHit[j]-dt);
+  if(G.mode==='inter'){if((G.inter-=dt)<=0){G.mode='p2';G.time=bossTime();ui();}return;}
+  if(G.mode!=='p1'&&G.mode!=='p2')return;
+  G.time-=dt;
+  if(G.solo&&(D.auto-=dt)<=0){launch();D.auto=G.mode==='p1'?.85:.7;}
+
+  if(G.mode==='p1'){
+    const lp=leoPos(),top=70,bot=H-340;
+    for(const m of G.monsters){
+      if((m.turn-=dt)<=0){const a=rnd(0,Math.PI*2),v=rnd(110,230);m.vx=Math.cos(a)*v;m.vy=Math.sin(a)*v;m.turn=rnd(.5,1.3);}
+      m.x+=m.vx*dt;m.y+=m.vy*dt;
+      if(m.x<50){m.x=50;m.vx=Math.abs(m.vx);}if(m.x>W-50){m.x=W-50;m.vx=-Math.abs(m.vx);}
+      if(m.y<top){m.y=top;m.vy=Math.abs(m.vy);}if(m.y>bot){m.vy=-Math.abs(m.vy)-40;}
+      if(m.z&&m.y<=bot&&(m.shoot-=dt)<=0){
+        m.shoot=rnd(2,3);const dx=lp.x-m.x,dy=lp.y-60-m.y,l=Math.hypot(dx,dy)||1;
+        G.bolts.push({x:m.x,y:m.y,vx:dx/l*250,vy:dy/l*250});beep(1500,.05,'sawtooth',.06);
+      }
+    }
+    for(const b of G.bolts){b.x+=b.vx*dt;b.y+=b.vy*dt;
+      if(Math.hypot(b.x-lp.x,b.y-(lp.y-60))<50){b.dead=1;G.score=Math.max(0,G.score-1);L.hurt=.4;pop(lp.x,lp.y-150,'−1','#ff5a68');beep(120,.2,'sawtooth');}}
+    G.bolts=G.bolts.filter(b=>!b.dead&&b.y<H+40);
+    if(G.time<=0)toBoss();
+  }else{
+    const b=G.boss,lp=leoPos(),dp=dadPos();
+    b.hit=Math.max(0,b.hit-dt);
+    /* the boss darts from spot to spot, very fast */
+    const wide=bossR()>=140;
+    for(const o of bodies()){
+      if(o.pause>0){o.pause-=dt;continue;}
+      const dx=o.tx-o.x,dy=o.ty-o.y,l=Math.hypot(dx,dy),v=(330+G.level*9)*dt;
+      if(l<=v){o.x=o.tx;o.y=o.ty;o.pause=rnd(.12,.4)+Math.max(0,.6-G.level*.03);o.tx=wide?rnd(190,W-190):rnd(90,W-90);o.ty=wide?rnd(260,Math.max(300,H*.4)):rnd(170,Math.max(280,H*.42));}
+      else{o.x+=dx/l*v;o.y+=dy/l*v;}}
+    if((b.bombT-=dt)<=0){
+      b.bombT=rnd(1.2,1.9)*(1-G.level*.008)*(L.fog>0||D.fog>0?.5:1);
+      const from=bodies()[Math.random()*bodies().length|0],one=D.hp>0&&Math.random()<.5?'dad':'leo';
+      /* the spike boss shoots at both, the giant shoots twice at one */
+      const tg=isSpike()&&D.hp>0?['leo','dad']:isGiant()?[one,one]:[one];
+      tg.forEach((who,i)=>{const p=who==='dad'?dp:lp;
+        G.bombs.push({x:from.x,y:from.y,x0:from.x,y0:from.y,tx:p.x,ty:p.y-70,who,p:isGiant()?-i*.3:0});});
+      beep(260,.1,'sawtooth',.08);
+    }
+    if(isFog()&&(b.smokeT-=dt)<=0){
+      b.smokeT=rnd(5,7.5);
+      const who=D.hp>0&&D.fog<=0&&Math.random()<.5?'dad':'leo',p=who==='dad'?dp:lp;
+      G.smokes.push({x:b.x,y:b.y,x0:b.x,y0:b.y,tx:p.x,ty:p.y-70,who,p:0});beep(200,.3,'sawtooth',.06);
+    }
+    for(const o of G.smokes){
+      o.p+=dt/2.2;o.x=o.x0+(o.tx-o.x0)*o.p;o.y=o.y0+(o.ty-o.y0)*o.p;
+      if(o.p>=1){o.dead=1;beep(100,.3,'sawtooth');
+        if(o.who==='leo'){L.fog=FOG;pop(lp.x,lp.y-170,t().smoked,'#ddd');}
+        else if(D.shield>0){D.shield--;pop(dp.x,dp.y-150,'🛡️','#fff');}
+        else{D.fog=FOG;pop(dp.x,dp.y-170,t().smoked,'#ddd');ui();}
+      }
+    }
+    G.smokes=G.smokes.filter(o=>!o.dead);
+    for(const o of G.bombs){
+      o.p+=dt/1.2;o.x=o.x0+(o.tx-o.x0)*o.p;o.y=o.y0+(o.ty-o.y0)*o.p;
+      if(o.p>=1){o.dead=1;G.fx.push({x:o.tx,y:o.ty,boom:1,t:0});G.shake=.2;beep(90,.25,'sawtooth');
+        if(o.who==='leo'){L.hp=Math.max(0,L.hp-unit());L.hurt=.4;pop(lp.x,lp.y-150,'−'+unit()+' ❤️','#ff5a68');}
+        else if(D.shield>0){D.shield--;pop(dp.x,dp.y-150,'🛡️','#fff');}
+        else if(D.hp>0){D.hp=Math.max(0,D.hp-unit());D.hurt=.4;pop(dp.x,dp.y-150,'−'+unit()+' ❤️','#ff5a68');if(D.hp<=0)ui();}
+      }
+    }
+    G.bombs=G.bombs.filter(o=>!o.dead);
+    for(const s of G.shots){const b=bodies().reduce((a,o)=>Math.hypot(o.x-s.x,o.y-s.y)<Math.hypot(a.x-s.x,a.y-s.y)?o:a);{const dx=b.x-s.x,dy=b.y-s.y,l=Math.hypot(dx,dy)||1;s.vx+=(dx/l*760-s.vx)*Math.min(1,dt*6);s.vy+=(dy/l*760-s.vy)*Math.min(1,dt*6);}s.x+=s.vx*dt;s.y+=s.vy*dt;
+      if(Math.hypot(s.x-b.x,s.y-b.y)<bossR()){s.dead=1;hitBoss(s.z?2:1,b.x,b.y-60);beep(s.z?1100:600,.08,'triangle');
+        if(s.z){D.shield=2;pop(dp.x,dp.y-150,'🛡️ +','#ffe14d');}}}
+    G.shots=G.shots.filter(s=>!s.dead&&s.y>-60&&s.x>-60&&s.x<W+60);
+    if(b.hp<=0)end('win');else if(L.hp<=0)end('lose');else if(G.time<=0)end('time');
+  }
+}
+
+/* ---------- draw ---------- */
+function emo(e,x,y,s){ctx.font=s+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e,x,y);}
+function text(s,x,y,size,col='#fff',align='center'){
+  ctx.font=`800 ${size}px "PingFang SC","Microsoft YaHei",system-ui,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';
+  ctx.lineWidth=size/5;ctx.strokeStyle='#1d2a44';ctx.lineJoin='round';ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y);
+}
+function face(img,x,y,w,tilt=0){
+  const h=img.naturalWidth?w*img.naturalHeight/img.naturalWidth:w*1.5;
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
+  if(img.naturalWidth)ctx.drawImage(img,-w/2,-h/2,w,h);else{ctx.fillStyle='#f3c49b';ctx.beginPath();ctx.ellipse(0,0,w/2,h/2,0,0,7);ctx.fill();}
+  ctx.restore();return h;
+}
+function person(img,p,shirt,hurt,dizzy){
+  ctx.fillStyle=shirt;ctx.strokeStyle='#1d2a44';ctx.lineWidth=5;
+  ctx.beginPath();ctx.roundRect(p.x-48,p.y-20,96,110,26);ctx.fill();ctx.stroke();
+  ctx.save();if(hurt>0)ctx.filter='brightness(1.2) sepia(1) saturate(6) hue-rotate(-40deg)';
+  face(img,p.x+(hurt>0?rnd(-5,5):0),p.y-84,100,dizzy?.5:0);ctx.restore();
+  if(dizzy)emo('💫',p.x,p.y-170,40);
+}
+function cloud(x,y,r,a){
+  ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#4a4a55';
+  for(const[dx,dy,q]of[[0,0,1],[-.7,.2,.7],[.7,.15,.75],[-.3,-.5,.7],[.4,-.45,.65]]){ctx.beginPath();ctx.arc(x+dx*r,y+dy*r,q*r,0,7);ctx.fill();}
+  ctx.restore();
+}
+function fogBoss(B,sc){
+  /* drawn very big: twice the size of the other bosses */
+  const tm=performance.now()/1000,b={x:0,y:0};ctx.save();ctx.translate(B.x,B.y);ctx.scale(sc,sc);
+  /* black fog armour behind */
+  for(let i=0;i<7;i++){const a=tm*.8+i*.9;cloud(b.x+Math.cos(a)*62,b.y+Math.sin(a*1.3)*40-6,44,.5);}
+  /* smoke pipes */
+  for(const d of[-1,1]){ctx.fillStyle='#6b7280';ctx.strokeStyle='#1d2a44';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(b.x+d*74-14,b.y-8,28,62,8);ctx.fill();ctx.stroke();
+    cloud(b.x+d*74,b.y+70+((tm*40+d*9)%26),12,.6);}
+  ctx.fillStyle='#2a1140';ctx.strokeStyle='#0b0616';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(b.x,b.y,66,74,0,0,7);ctx.fill();ctx.stroke();
+  /* very big eyes */
+  for(const d of[-1,1]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(b.x+d*28,b.y-12,24,30,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#d01030';ctx.beginPath();ctx.arc(b.x+d*28+Math.sin(tm*5)*5,b.y-8,12,0,7);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(b.x+d*28+Math.sin(tm*5)*5,b.y-8,5,0,7);ctx.fill();}
+  ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(b.x-26,b.y+40);
+  for(let i=0;i<=6;i++)ctx.lineTo(b.x-26+i*52/6,b.y+40+(i%2?10:0));ctx.stroke();
+  ctx.restore();
+}
+/* our own giant: a square helmet with two horns, one glowing visor and two big fists */
+function giant(x,y){
+  const tm=performance.now()/1000,sw=Math.sin(tm*6)*8;
+  ctx.save();ctx.translate(x,y);ctx.strokeStyle='#1d2a44';ctx.lineWidth=5;ctx.lineJoin='round';
+  for(const d of[-1,1]){ctx.fillStyle='#c9ced8';ctx.beginPath();ctx.moveTo(d*38,-70);ctx.lineTo(d*64,-118);ctx.lineTo(d*18,-78);ctx.closePath();ctx.fill();ctx.stroke();}
+  ctx.fillStyle='#2f8f5b';ctx.beginPath();ctx.roundRect(-70,-10,140,96,24);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#3fb673';ctx.beginPath();ctx.roundRect(-52,-86,104,88,18);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffe14d';ctx.beginPath();ctx.roundRect(-38,-62,76,26,10);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#1d2a44';ctx.beginPath();ctx.arc(Math.sin(tm*4)*18,-49,8,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-24,-18);ctx.lineTo(24,-18);ctx.stroke();
+  for(const d of[-1,1]){ctx.fillStyle='#c9ced8';ctx.beginPath();ctx.arc(d*92,40+d*sw,26,0,7);ctx.fill();ctx.stroke();}
+  ctx.restore();
+}
+/* Leo's monster: big spikes all round and one very big eye */
+function monster(x,y,r,col,z){
+  const tm=performance.now()/1000,n=10,spin=tm*1.2+x*.01;
+  ctx.save();ctx.translate(x,y);ctx.lineJoin='round';ctx.strokeStyle='#1d2a44';ctx.lineWidth=4;
+  ctx.fillStyle=z?'#ffb300':col;ctx.beginPath();
+  for(let i=0;i<n*2;i++){const a=spin+i*Math.PI/n,q=i%2?r*.62:r*1.25;ctx[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q);}
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=z?'#ffe14d':col;ctx.beginPath();ctx.arc(0,0,r*.7,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-r*.08,r*.46,0,7);ctx.fill();ctx.stroke();
+  const ex=Math.sin(tm*3+y*.02)*r*.12;
+  ctx.fillStyle='#1d2a44';ctx.beginPath();ctx.arc(ex,-r*.04,r*.22,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex-r*.07,-r*.12,r*.07,0,7);ctx.fill();
+  ctx.restore();
+  if(z)emo('⚡',x+r*.8,y-r*.8,r*.8);
+}
+function hearts(p,n){text('❤️ '+n,p.x,p.y+112,24,n<=maxHp()*.3?'#ff8a94':'#fff');}
+
+function draw(){
+  ctx.setTransform(k,0,0,k,0,0);
+  const boss=G.mode==='p2'||G.mode==='inter'||(G.mode==='end');
+  const g=ctx.createLinearGradient(0,0,0,H);
+  if(boss&&G.boss){g.addColorStop(0,'#3a1257');g.addColorStop(1,'#8a1f4d');}else{g.addColorStop(0,'#58c2ff');g.addColorStop(1,'#bfe9ff');}
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(G.shake>0)ctx.translate(rnd(-6,6),rnd(-6,6));
+  /* ring floor and ropes */
+  ctx.fillStyle=boss&&G.boss?'#5b1638':'#f2b54a';ctx.fillRect(0,H-250,W,250);
+  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=6;
+  for(const y of[H-250,H-285,H-320]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const lp=leoPos(),dp=dadPos(),L=G.leo,D=G.dad;
+
+  if(G.boss){
+    const b=G.boss,mp=machPos();
+    /* punching machines next to Leo */
+    for(let j=0;j<2;j++){const m=mp[j],s=G.machHit[j]>0?rnd(-8,8):0;
+      ctx.fillStyle='#1d2a44';ctx.fillRect(m.x-5,m.y-95,10,40);
+      ctx.fillStyle='#e23c4f';ctx.strokeStyle='#1d2a44';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(m.x-32+s,m.y-58,64,112,28);ctx.fill();ctx.stroke();
+      emo('🥊',m.x+s,m.y-18,34);text(G.mach[j]+'/2',m.x+s,m.y+26,22);}
+    text(t().machine,8,mp[0].y-112,18,'#ffe14d','left');
+    /* boss */
+    const wob=Math.sin(performance.now()/90)*.08,kd=kind(),sup=kd==='super';
+    const tint=G.level>=4&&kd!=='mom'&&!sup?`hue-rotate(${G.level*47%360}deg) `:'';
+    for(const o of bodies()){
+      ctx.save();ctx.filter=(tint+(b.hit>0?'brightness(1.5) saturate(2)':''))||'none';
+      if(kd==='fog'){fogBoss(o,bossCount()>1?1.25:2);ctx.restore();}
+      else if(kd==='spike'){monster(o.x,o.y,80,'#d01030',false);ctx.restore();emo('👑',o.x,o.y-108,56);}
+      else if(kd==='giant'){giant(o.x,o.y);ctx.restore();}
+      else{
+        if(sup){face(IMG.mom,o.x-88,o.y+18,96,wob-.35);face(IMG.mom,o.x+88,o.y+18,96,wob+.35);}
+        const fh=face(IMG.mom,o.x,o.y,sup?150:118,wob);ctx.restore();
+        emo('👑',o.x,o.y-fh/2-8,sup?70:54);emo(sup?'⚡':'💢',o.x+62,o.y-fh/2+22,sup?44:30);if(sup)emo('⚡',o.x-62,o.y-fh/2+22,44);}
+    }
+    /* boss HP bar */
+    const bw=W-160;ctx.fillStyle='#1d2a44';ctx.beginPath();ctx.roundRect(80,62,bw,26,13);ctx.fill();
+    ctx.fillStyle='#ff5a68';ctx.beginPath();ctx.roundRect(84,66,Math.max(0,(bw-8)*b.hp/bossMax()),18,9);ctx.fill();
+    text('BOSS '+b.hp,W/2,76,18);
+  }
+  for(const m of G.monsters){
+    monster(m.x,m.y,m.r,m.emo,m.z);
+  }
+  for(const b of G.bolts){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(performance.now()/120);emo('⚡',0,0,56);ctx.restore();}
+  for(const s of G.shots)monster(s.x,s.y,30,s.emo,s.z);
+  /* the boss's bullets */
+  for(const o of G.bombs){if(o.p<0)continue;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.atan2(o.ty-o.y0,o.tx-o.x0));
+    ctx.fillStyle='rgba(255,225,77,.45)';ctx.beginPath();ctx.ellipse(-34,0,34,9,0,0,7);ctx.fill();
+    ctx.fillStyle='#ffb300';ctx.strokeStyle='#1d2a44';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(-26,-15,40,30,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ff5a1f';ctx.beginPath();ctx.moveTo(14,-15);ctx.quadraticCurveTo(44,0,14,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+  for(const o of G.smokes)cloud(o.x,o.y,34,.92);
+
+  person(IMG.leo,lp,'#1f6fd1',L.hurt,false);
+  person(IMG.dad,dp,'#b3124f',D.hurt,G.boss&&D.hp<=0);
+  if(G.boss){
+    hearts(lp,L.hp);hearts(dp,D.hp);
+    for(const[q,pp]of[[L,lp],[D,dp]])if(q.fog>0){cloud(pp.x,pp.y-50,70,.8);text('💨 '+Math.ceil(q.fog),pp.x,pp.y-50,40);}
+    if(D.shield>0){ctx.strokeStyle='#ff3b4e';ctx.lineWidth=9;ctx.beginPath();
+      ctx.arc(dp.x,dp.y-40,100,Math.PI,Math.PI*(D.shield>=2?2:1.5));ctx.stroke();
+      text('🛡️ '+D.shield+'/2',dp.x+70,dp.y+112,20,'#ffb3ba');}
+  }
+  /* Leo's glove */
+  if(L.glove){const gl=L.glove,p=1-gl.t/.2,x=lp.x+60+(gl.x-lp.x-60)*Math.min(1,p*1.6),y=lp.y-40+(gl.y-lp.y+40)*Math.min(1,p*1.6);
+    ctx.strokeStyle='#1d2a44';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(lp.x+40,lp.y);ctx.lineTo(x,y);ctx.stroke();emo('🥊',x,y,72);}
+  else emo('🥊',lp.x+66,lp.y+6,50);
+
+  for(const f of G.fx){
+    if(f.boom)emo('💥',f.x,f.y,60+f.t*200);
+    else{ctx.globalAlpha=Math.max(0,1-f.t/.9);text(f.txt,f.x,f.y-f.t*70,34,f.col);ctx.globalAlpha=1;}
+  }
+  ctx.setTransform(k,0,0,k,0,0);
+  if(G.mode!=='menu'){
+    text('⭐ '+G.score,16,30,30,'#ffe14d','left');text(t().lv(G.level),W/2,30,24);
+    if(G.mode!=='inter')text('⏱ '+Math.max(0,Math.ceil(G.time)),W-16,30,30,G.time<=10?'#ff8a94':'#fff','right');
+  }
+  if(G.mode==='inter'){text(isSuper()?t().sboss:isFog()?t().fogBoss:isSpike()?t().spikeBoss:isGiant()?t().giantBoss:t().boss,W/2,H*.46,44,'#ffe14d');if(isSpike())text(t().spikeSub,W/2,H*.46+96,19);if(isGiant())text(t().giantSub,W/2,H*.46+96,19);if(bossCount()>1)text(t().many(bossCount()),W/2,H*.46-60,34,'#ff8a94');text(t().bossSub(bossMax()),W/2,H*.46+56,24);if(isFog())text(t().fogSub,W/2,H*.46+96,19);}
+}
+
+/* ---------- input & loop ---------- */
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();const r=cv.getBoundingClientRect();
+  punch((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);
+});
+const fire=$('fire');
+fire.addEventListener('pointerdown',e=>{e.preventDefault();launch();});
+addEventListener('keydown',e=>{
+  if(e.code!=='Space')return;
+  e.preventDefault();if(e.repeat||G.solo)return;
+  fire.classList.add('down');launch();
+});
+addEventListener('keyup',e=>{if(e.code==='Space')fire.classList.remove('down');});
+$('card').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;
+  const go=b.dataset.go;
+  if(go==='lv'){G.level=Math.min(LEVELS,Math.max(1,G.level+ +b.dataset.d));LS.set('leoPunchLevel',G.level);menu();}
+  else if(go==='menu')menu();
+  else if(go==='restart'){G.level=1;LS.set('leoPunchLevel',1);menu();}
+  else start(go==='one');});
+$('lang').onclick=()=>{lang=lang==='zh'?'en':'zh';LS.set('leoLang',lang);if(G.mode==='menu')menu();else if(G.mode==='end')end(G.result,true);else ui();};
+$('skip').onclick=()=>{if(G.mode==='p1')toBoss();};
+$('snd').onclick=()=>{sound=!sound;LS.set('leoPunchSound',sound?'on':'off');ui();};
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  update(dt);draw();requestAnimationFrame(frame);
+}
+fit();menu();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 
 专门为小Leo做的小游戏合集。 Little games made just for Leo.
 
+- 🥊 [小Leo打拳打怪兽 / Leo's Punch Game](punch-game/)
 - 🚽 [小Leo马桶大冒险 / Leo's Toilet Adventure](toilet-game/)
 
 ## 添加新游戏 / Adding a game
